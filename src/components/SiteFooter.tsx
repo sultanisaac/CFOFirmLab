@@ -2,19 +2,24 @@ import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { CheckCircle2, Mail, MapPin, Phone, ShieldCheck, X } from 'lucide-react';
 import { BrandMark } from './BrandMark';
+import { useSiteConfig } from '../lib/useSiteConfig';
+import type { SiteConfig } from '../types';
 
-export const SiteFooter: React.FC<{ topSurface?: 'light' | 'white' }> = ({
-  topSurface = 'light',
-}) => {
+export const SiteFooter: React.FC<{
+  topSurface?: 'light' | 'white';
+  siteConfig?: SiteConfig;
+}> = ({ topSurface = 'light', siteConfig }) => {
+  const { config: loadedConfig } = useSiteConfig();
+  const contact = (siteConfig || loadedConfig).contact;
   const [legalModal, setLegalModal] = useState<'privacy' | 'terms' | null>(null);
 
   return (
     <>
       <footer className={`relative ${topSurface === 'light' ? 'bg-[#F5F5F5]' : 'bg-white'} no-print`}>
         {/* Curved Pre-Footer Transition into Airy White Footer */}
-        <div className="bg-white rounded-t-[40px] md:rounded-t-[56px] border-t border-[#E9EBED] pt-14 pb-10">
+        <div className="bg-white rounded-t-[32px] md:rounded-t-[56px] border-t border-[#E9EBED] pt-12 md:pt-14 pb-10">
           <div className="max-w-[1260px] mx-auto px-4 sm:px-6 lg:px-8">
-            <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 pb-12 border-b border-[#E9EBED]">
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 pb-10 lg:pb-12 border-b border-[#E9EBED]">
               {/* Zone 1: Brand + CPA Credentials + Social */}
               <div className="lg:col-span-4 lg:pr-8 lg:border-r lg:border-[#E9EBED]">
                 <Link to="/">
@@ -22,12 +27,12 @@ export const SiteFooter: React.FC<{ topSurface?: 'light' | 'white' }> = ({
                 </Link>
                 <p className="mt-4 text-[14.5px] leading-[1.65] text-[#4B5660]">
                   Modern fixed-fee Bookkeeping, Tax Strategy &amp; Fractional CFO advisory built for
-                  scaling founders who demand Day-5 financial clarity—without opaque hourly billing.
+                  scaling founders who demand Day-5 financial clarity without opaque hourly billing.
                 </p>
 
-                <div className="mt-5 inline-flex items-center gap-2.5 rounded-[12px] bg-[#FFF0F2] border border-[#FFE3E6] px-3.5 py-2.5">
+                <div className="mt-5 inline-flex items-center gap-2.5 rounded-[12px] bg-[#FFF0F2] border border-[#FFE3E6] px-3.5 py-2.5 max-w-full">
                   <CheckCircle2 className="w-5 h-5 text-[#DB261E] shrink-0" />
-                  <div className="text-[13px] leading-tight">
+                  <div className="text-[13px] leading-tight min-w-0">
                     <span className="font-bold text-[#101E32] block">
                       Licensed CPA &amp; Fractional CFO Firm
                     </span>
@@ -54,7 +59,7 @@ export const SiteFooter: React.FC<{ topSurface?: 'light' | 'white' }> = ({
                 </div>
               </div>
 
-              {/* Zone 2: Offices & Advisory Desk */}
+              {/* Zone 2: Offices & Advisory Desk (Live CMS) */}
               <div className="lg:col-span-3 lg:px-6 lg:border-r lg:border-[#E9EBED]">
                 <h3 className="font-heading text-[18px] font-bold text-[#2E434D] mb-4">
                   Advisory Offices
@@ -62,29 +67,29 @@ export const SiteFooter: React.FC<{ topSurface?: 'light' | 'white' }> = ({
                 <ul className="space-y-3.5 text-[14.5px] text-[#4B5660]">
                   <li className="flex items-start gap-2.5">
                     <MapPin className="w-4 h-4 text-[#DB261E] mt-1 shrink-0" />
-                    <span>
-                      <strong className="text-[#2E434D]">New York · Austin</strong>
+                    <span className="min-w-0 break-words">
+                      <strong className="text-[#2E434D]">{contact.offices}</strong>
                       <br />
-                      350 Fifth Ave, Suite 4100 · Remote Nationwide (All 50 States)
+                      {contact.address}
                     </span>
                   </li>
                   <li className="flex items-center gap-2.5">
                     <Mail className="w-4 h-4 text-[#DB261E] shrink-0" />
                     <a
-                      href="mailto:advisory@cfofirmlab.com"
-                      className="hover:text-[#DB261E] font-semibold text-[#2E434D]"
+                      href={`mailto:${contact.email}`}
+                      className="hover:text-[#DB261E] font-semibold text-[#2E434D] break-all"
                     >
-                      advisory@cfofirmlab.com
+                      {contact.email}
                     </a>
                   </li>
                   <li className="flex items-center gap-2.5">
                     <Phone className="w-4 h-4 text-[#DB261E] shrink-0" />
-                    <span className="font-semibold text-[#2E434D]">(212) 555-0194</span>
+                    <span className="font-semibold text-[#2E434D]">{contact.phone}</span>
                   </li>
                 </ul>
                 <div className="mt-5 p-3 rounded-[12px] bg-[#F7F7F7] border border-[#EEEEEE] text-[13px] text-[#4B5660]">
                   <span className="font-bold text-[#2E434D] flex items-center gap-1.5">
-                    <ShieldCheck className="w-4 h-4 text-[#DB261E]" />
+                    <ShieldCheck className="w-4 h-4 text-[#DB261E] shrink-0" />
                     Zero Hourly Surprise Guarantee
                   </span>
                   All tiers include fixed monthly pricing with 30-day notice flexibility.
@@ -115,7 +120,7 @@ export const SiteFooter: React.FC<{ topSurface?: 'light' | 'white' }> = ({
                     </li>
                     <li>
                       <Link to="/#pricing" className="hover:text-[#DB261E] transition-colors">
-                        Catch-Up &amp; R&amp;D Credits
+                        Catch-Up &amp; Tax Studies
                       </Link>
                     </li>
                   </ul>
@@ -189,7 +194,7 @@ export const SiteFooter: React.FC<{ topSurface?: 'light' | 'white' }> = ({
             </div>
 
             {/* Bottom Legal Bar */}
-            <div className="pt-6 flex flex-col sm:flex-row items-center justify-between gap-3 text-[13.5px] text-[#7B858A]">
+            <div className="pt-6 flex flex-col sm:flex-row items-center justify-between gap-3 text-[13.5px] text-[#7B858A] text-center sm:text-left">
               <div>© {new Date().getFullYear()} CFOFirmLab Advisory LLC. All rights reserved.</div>
               <div className="flex items-center gap-5">
                 <button
@@ -213,10 +218,10 @@ export const SiteFooter: React.FC<{ topSurface?: 'light' | 'white' }> = ({
       </footer>
 
       {legalModal && (
-        <div className="fixed inset-0 z-50 bg-[#101E32]/40 backdrop-blur-[2px] flex items-center justify-center p-4">
-          <div className="bg-white rounded-[20px] max-w-lg w-full border border-[#E9EBED] shadow-2xl p-6">
+        <div className="fixed inset-0 z-50 bg-[#101E32]/40 backdrop-blur-[2px] flex items-center justify-center p-3 sm:p-4">
+          <div className="bg-white rounded-[20px] max-w-lg w-full border border-[#E9EBED] shadow-2xl p-5 sm:p-6">
             <div className="flex items-center justify-between pb-3 border-b border-[#E9EBED]">
-              <h3 className="font-heading text-[22px] font-bold text-[#2E434D]">
+              <h3 className="font-heading text-[20px] sm:text-[22px] font-bold text-[#2E434D]">
                 {legalModal === 'privacy' ? 'Privacy & Data Security' : 'Fixed-Fee Engagement Terms'}
               </h3>
               <button
@@ -233,12 +238,12 @@ export const SiteFooter: React.FC<{ topSurface?: 'light' | 'white' }> = ({
                   <p>
                     CFOFirmLab protects all uploaded financial statements, tax returns, and payroll
                     registers with encrypted storage, isolated client workspace permissions, and
-                    strict CPA confidentiality standards under IRC Section 7216.
+                    strict CPA confidentiality standards.
                   </p>
                   <p>
                     We never sell or share client financial data with third parties. Clients retain
-                    100% ownership of their QuickBooks Online, Xero, and Document Vault files at all
-                    times.
+                    100% ownership of their QuickBooks Online, Xero, Jurnal, and Document Vault files
+                    at all times.
                   </p>
                 </>
               ) : (
@@ -271,4 +276,3 @@ export const SiteFooter: React.FC<{ topSurface?: 'light' | 'white' }> = ({
     </>
   );
 };
-

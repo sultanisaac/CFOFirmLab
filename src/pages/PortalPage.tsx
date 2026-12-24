@@ -98,7 +98,7 @@ export const PortalPage: React.FC = () => {
       <div className="min-h-screen bg-[#F5F5F5] flex flex-col items-center justify-center p-6">
         <BrandMark size="md" />
         <p className="mt-4 text-[15px] font-semibold text-[#4B5660]">
-          Loading your CFOFirmLab Client Portal…
+          Loading your CFOFirmLab Client Portal...
         </p>
       </div>
     );
@@ -115,61 +115,61 @@ export const PortalPage: React.FC = () => {
     { id: 'overview', label: 'Overview', icon: LayoutDashboard },
     { id: 'reports', label: 'Financial Reports', icon: FileBarChart2 },
     { id: 'vault', label: 'Document Vault', icon: FolderLock, badge: openRequestsCount },
-    { id: 'close', label: 'Close & Tax Tracker', icon: CalendarCheck },
+    { id: 'close', label: 'Close & Tax', icon: CalendarCheck },
     { id: 'billing', label: 'Retainer & Billing', icon: CreditCard },
     { id: 'messages', label: 'Advisor Messages', icon: MessageSquare },
   ];
 
   return (
     <div className="min-h-screen bg-[#F5F5F5] flex flex-col">
-      {/* Crisp White Sticky Top Bar */}
+      {/* Crisp White Sticky Top Bar with mobile compact spacing */}
       <header className="sticky top-0 z-40 bg-white border-b border-[#E9EBED] shadow-[0_2px_16px_rgba(16,30,50,0.04)] no-print">
-        <div className="max-w-[1380px] mx-auto px-4 sm:px-6 h-[74px] flex items-center justify-between gap-4">
-          <div className="flex items-center gap-4 min-w-0">
+        <div className="max-w-[1380px] mx-auto px-3 sm:px-6 min-h-[68px] py-2 flex items-center justify-between gap-2 sm:gap-4">
+          <div className="flex items-center gap-2.5 sm:gap-4 min-w-0">
             <Link to="/" className="shrink-0">
               <BrandMark size="sm" showSubtitle={false} />
             </Link>
-            <span className="hidden sm:block h-7 w-[1px] bg-[#E9EBED]" aria-hidden="true" />
-            <div className="hidden sm:flex items-center gap-2.5 min-w-0">
+            <span className="hidden md:block h-7 w-[1px] bg-[#E9EBED]" aria-hidden="true" />
+            <div className="hidden md:flex items-center gap-2.5 min-w-0">
               <div className="min-w-0">
-                <div className="font-heading text-[16px] font-bold text-[#101E32] truncate leading-tight">
+                <div className="font-heading text-[15.5px] font-bold text-[#101E32] truncate leading-tight">
                   {overview.client.companyName}
                 </div>
                 <div className="text-[12px] text-[#7B858A] truncate">
                   {overview.client.entityType} · {overview.client.fullName}
                 </div>
               </div>
-              <span className="rounded-full bg-[#FFF0F2] border border-[#FFE3E6] text-[#DB261E] text-[11.5px] font-extrabold px-2.5 py-0.5 whitespace-nowrap">
+              <span className="rounded-full bg-[#FFF0F2] border border-[#FFE3E6] text-[#DB261E] text-[11.5px] font-extrabold px-2.5 py-0.5 shrink-0">
                 {overview.retainer.tierName}
               </span>
             </div>
           </div>
 
-          <div className="flex items-center gap-2.5 shrink-0">
-            <Link to="/" className="btn-pill btn-header-outline text-[13px] py-2 px-3.5">
-              <Home className="w-4 h-4" />
-              <span className="hidden sm:inline">Marketing Site</span>
+          <div className="flex items-center gap-1.5 sm:gap-2.5 shrink-0">
+            <Link to="/" className="btn-pill btn-header-outline text-[12.5px] sm:text-[13px] py-2 px-3">
+              <Home className="w-4 h-4 shrink-0" />
+              <span className="hidden sm:inline">Website</span>
             </Link>
             <button
               type="button"
               onClick={handleSignOut}
-              className="btn-pill bg-[#F5F5F5] hover:bg-[#FFF0F2] text-[#2E434D] hover:text-[#DB261E] border border-[#E9EBED] text-[13px] py-2 px-3.5"
+              className="btn-pill bg-[#F5F5F5] hover:bg-[#FFF0F2] text-[#2E434D] hover:text-[#DB261E] border border-[#E9EBED] text-[12.5px] sm:text-[13px] py-2 px-3"
             >
-              <LogOut className="w-4 h-4" />
-              Sign Out
+              <LogOut className="w-4 h-4 shrink-0" />
+              <span className="hidden xs:inline sm:inline">Sign Out</span>
             </button>
           </div>
         </div>
       </header>
 
       {/* Main Portal Layout */}
-      <div className="flex-1 max-w-[1380px] w-full mx-auto px-4 sm:px-6 py-6 md:py-8">
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-          {/* Responsive Navigation Sidebar / Mobile Horizontal Strip */}
-          <aside className="lg:col-span-3 xl:col-span-2 lg:sticky lg:top-[98px] no-print">
+      <div className="flex-1 max-w-[1380px] w-full mx-auto px-3 sm:px-6 py-5 md:py-8">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 lg:gap-6 items-start">
+          {/* Responsive Navigation Sidebar / Mobile Scrollable Pill Strip */}
+          <aside className="lg:col-span-3 xl:col-span-2 lg:sticky lg:top-[92px] no-print min-w-0">
             <nav
               aria-label="Client Portal Navigation"
-              className="bg-white rounded-[18px] border border-[#E9EBED] p-2.5 shadow-[0_8px_22px_rgba(46,67,77,0.04)] flex lg:flex-col gap-1.5 overflow-x-auto"
+              className="bg-white rounded-[16px] border border-[#E9EBED] p-2 shadow-[0_8px_22px_rgba(46,67,77,0.04)] flex lg:flex-col gap-1.5 overflow-x-auto no-scrollbar"
             >
               {navItems.map((item) => {
                 const Icon = item.icon;
@@ -179,7 +179,7 @@ export const PortalPage: React.FC = () => {
                     key={item.id}
                     type="button"
                     onClick={() => setActiveTab(item.id)}
-                    className={`relative flex items-center justify-between gap-2.5 px-3.5 py-2.5 rounded-[12px] text-left font-heading text-[14.5px] font-bold transition-all whitespace-nowrap cursor-pointer shrink-0 ${
+                    className={`relative flex items-center justify-between gap-2 px-3 py-2.5 rounded-[12px] text-left font-heading text-[13.5px] sm:text-[14px] font-bold transition-all whitespace-nowrap cursor-pointer shrink-0 ${
                       active
                         ? 'bg-[#FFF0F2] text-[#DB261E]'
                         : 'text-[#2E434D] hover:bg-[#F7F7F7] hover:text-[#DB261E]'
@@ -191,7 +191,7 @@ export const PortalPage: React.FC = () => {
                         aria-hidden="true"
                       />
                     )}
-                    <span className="inline-flex items-center gap-2.5">
+                    <span className="inline-flex items-center gap-2">
                       <Icon className="w-4 h-4 shrink-0" />
                       {item.label}
                     </span>
@@ -211,8 +211,8 @@ export const PortalPage: React.FC = () => {
                   Live Demo Workspace
                 </div>
                 <p className="mt-1 leading-relaxed">
-                  Exploring <strong>Apex Studio LLC</strong>. Try uploading files, exporting CSVs,
-                  switching tiers, or messaging your pod!
+                  Exploring <strong>{overview.client.companyName}</strong>. Try uploading files,
+                  exporting CSVs, switching tiers, or messaging your pod.
                 </p>
               </div>
             )}
@@ -259,6 +259,7 @@ export const PortalPage: React.FC = () => {
 
             {activeTab === 'billing' && (
               <BillingTab
+                currency={overview.currency || 'IDR'}
                 retainer={overview.retainer}
                 invoices={overview.invoices}
                 onInspectInvoice={(inv) => setInspectedInvoice(inv)}
@@ -277,11 +278,11 @@ export const PortalPage: React.FC = () => {
         </div>
       </div>
 
-      {/* Modals */}
       {inspectedReport && (
         <ReportModal
           report={inspectedReport}
           companyName={overview.client.companyName}
+          currency={overview.currency || 'IDR'}
           onClose={() => setInspectedReport(null)}
         />
       )}
@@ -291,10 +292,10 @@ export const PortalPage: React.FC = () => {
           invoice={inspectedInvoice}
           companyName={overview.client.companyName}
           clientEmail={overview.client.email}
+          currency={overview.currency || 'IDR'}
           onClose={() => setInspectedInvoice(null)}
         />
       )}
     </div>
   );
 };
-

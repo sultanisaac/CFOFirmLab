@@ -1,3 +1,5 @@
+import type { CurrencyCode } from '../types';
+
 const TOKEN_KEY = 'cfofirmlab_portal_token';
 const ADMIN_TOKEN_KEY = 'cfofirmlab_admin_token';
 
@@ -100,10 +102,22 @@ export async function adminApiRequest<T>(
   return runFetch<T>(path, options, requireAuth ? getAdminToken() : null);
 }
 
-export function formatCurrency(value: number, compact = false): string {
+export function formatCurrency(
+  value: number,
+  compact = false,
+  currency: CurrencyCode = 'IDR'
+): string {
   const num = Number(value) || 0;
   const abs = Math.abs(num);
   const sign = num < 0 ? '-' : '';
+
+  if (currency === 'USD') {
+    if (compact) {
+      if (abs >= 1_000_000) return `${sign}$${(abs / 1_000_000).toFixed(2)}M`;
+      if (abs >= 1_000) return `${sign}$${Math.round(abs / 1_000)}K`;
+    }
+    return `${sign}$${Math.round(abs).toLocaleString('en-US')}`;
+  }
 
   if (compact) {
     if (abs >= 1_000_000_000_000) {

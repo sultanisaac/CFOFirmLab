@@ -16,21 +16,21 @@ import { FunnelStepper } from '../components/FunnelStepper';
 import { SiteFooter } from '../components/SiteFooter';
 import { SiteHeader } from '../components/SiteHeader';
 import { apiRequest, formatCurrency, formatShortDate } from '../lib/api';
+import { useSiteConfig } from '../lib/useSiteConfig';
 import type {
   BillingCycle,
   BookingDayAvailability,
   DiscoveryBooking,
-  ServiceTier,
   TierSlug,
   TimeSlot,
 } from '../types';
 
 const ENTITY_TYPES = ['PT', 'PT PMA', 'CV', 'LLC', 'S-Corp', 'C-Corp'];
 const REVENUE_BRACKETS = [
-  '< Rp 7,5B',
-  'Rp 7,5B – Rp 15B',
-  'Rp 15B – Rp 75B',
-  'Rp 75B – Rp 225B',
+  'Under Rp 7,5B',
+  'Rp 7,5B to Rp 15B',
+  'Rp 15B to Rp 75B',
+  'Rp 75B to Rp 225B',
   'Rp 225B+',
 ];
 const SOFTWARE_OPTIONS = [
@@ -49,11 +49,11 @@ const GOAL_OPTIONS = [
   'Fundraising / Board Deck',
   'Catch-Up Cleanup',
 ];
-const TIMEZONES = ['WIB', 'WITA', 'WIT', 'SGT', 'EST', 'UTC'];
 
 export const BookCallPage: React.FC = () => {
   const [searchParams, setSearchParams] = useSearchParams();
   const navigate = useNavigate();
+  const { config: siteConfig } = useSiteConfig();
 
   const initialTier = (['core', 'growth', 'cfo'].includes(searchParams.get('tier') || '')
     ? searchParams.get('tier')
@@ -62,7 +62,6 @@ export const BookCallPage: React.FC = () => {
     ? 'quarterly'
     : 'monthly') as BillingCycle;
 
-  const [tiers, setTiers] = useState<ServiceTier[]>([]);
   const [selectedTier, setSelectedTier] = useState<TierSlug>(initialTier);
   const [billing, setBilling] = useState<BillingCycle>(initialBilling);
 
@@ -71,15 +70,15 @@ export const BookCallPage: React.FC = () => {
   const [slots, setSlots] = useState<TimeSlot[]>([]);
   const [selectedTime, setSelectedTime] = useState('');
   const [timezone, setTimezone] = useState('WIB');
+  const [timezones, setTimezones] = useState<string[]>(['WIB', 'WITA', 'WIT', 'SGT', 'UTC']);
   const [loadingSlots, setLoadingSlots] = useState(false);
 
-  // Business intake fields
   const [fullName, setFullName] = useState('');
   const [email, setEmail] = useState('');
   const [companyName, setCompanyName] = useState('');
   const [phone, setPhone] = useState('');
   const [entityType, setEntityType] = useState('PT');
-  const [annualRevenue, setAnnualRevenue] = useState('Rp 15B – Rp 75B');
+  const [annualRevenue, setAnnualRevenue] = useState('Rp 15B to Rp 75B');
   const [software, setSoftware] = useState('QuickBooks Online');
   const [goals, setGoals] = useState<string[]>(['Clean Monthly Books', 'Lower Tax Bill']);
   const [notes, setNotes] = useState('');
@@ -90,17 +89,17 @@ export const BookCallPage: React.FC = () => {
 
   useEffect(() => {
     window.scrollTo({ top: 0 });
-    apiRequest<{ tiers: ServiceTier[] }>('/api/tiers')
-      .then((res) => setTiers(res.tiers))
-      .catch(() => {});
-
-    apiRequest<{ days: BookingDayAvailability[] }>('/api/bookings/availability')
+    apiRequest<{
+      days: BookingDayAvailability[];
+      timezones?: string[];
+      defaultTimezone?: string;
+    }>('/api/bookings/availability')
       .then((res) => {
         setDays(res.days);
+        if (res.timezones?.length) setTimezones(res.timezones);
+        if (res.defaultTimezone) setTimezone(res.defaultTimezone);
         const firstOpen = res.days.find((d) => d.availableCount > 0) || res.days[0];
-        if (firstOpen) {
-          setSelectedDate(firstOpen.date);
-        }
+        if (firstOpen) setSelectedDate(firstOpen.date);
       })
       .catch(() => {});
   }, []);
@@ -120,7 +119,9 @@ export const BookCallPage: React.FC = () => {
       .finally(() => setLoadingSlots(false));
   }, [selectedDate]);
 
-  const activeTierObj = tiers.find((t) => t.slug === selectedTier);
+  const activeTierObj = siteConfig.tiers.find((t) => t.slug === selectedTier) || siteConfig.tiers[1];
+  const currency = siteConfig.currency || 'IDR';
+  const discountPct = siteConfig.quarterlyDiscountPct ?? 10;
 
   const handleTierSwitch = (nextTier: TierSlug) => {
     setSelectedTier(nextTier);
@@ -211,33 +212,32 @@ export const BookCallPage: React.FC = () => {
       <SiteHeader />
       <FunnelStepper currentStep={2} />
 
-      <main className="flex-1 py-10 md:py-14">
+      <main className="flex-1 py-8 md:py-14">
         <div className="max-w-[1160px] mx-auto px-4 sm:px-6">
           {confirmed ? (
-            /* BOOKING CONFIRMED VIEW */
             <div className="max-w-3xl mx-auto">
               <div className="card-elevated overflow-hidden">
-                <div className="crimson-bottom-cta px-7 py-8 text-white">
+                <div className="crimson-bottom-cta px-5 sm:px-7 py-7 sm:py-8 text-white">
                   <div className="inline-flex items-center gap-2 rounded-full bg-white/15 border border-white/30 px-3.5 py-1 text-[12px] font-bold uppercase tracking-wider mb-3">
                     <CheckCircle2 className="w-4 h-4" />
                     Discovery Call Confirmed
                   </div>
-                  <h1 className="font-heading text-[30px] sm:text-[34px] font-bold leading-tight">
-                    You’re Booked with Elena Vance, CPA!
+                  <h1 className="font-heading text-[26px] sm:text-[34px] font-bold leading-tight">
+                    You’re Booked with {siteConfig.contact.advisorName}!
                   </h1>
-                  <p className="mt-2 text-[15.5px] text-white/90">
+                  <p className="mt-2 text-[15px] text-white/90">
                     Confirmation reference <strong className="font-mono">{confirmed.referenceId}</strong>{' '}
                     has been reserved for <strong>{confirmed.companyName}</strong>.
                   </p>
                 </div>
 
-                <div className="p-7 sm:p-8 space-y-6">
+                <div className="p-5 sm:p-8 space-y-6">
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     <div className="rounded-[14px] bg-[#F7F7F7] border border-[#EEEEEE] p-4">
                       <div className="text-[12px] font-extrabold uppercase tracking-wider text-[#7B858A]">
                         Date &amp; Time
                       </div>
-                      <div className="mt-1 font-heading text-[18px] font-bold text-[#2E434D]">
+                      <div className="mt-1 font-heading text-[17px] sm:text-[18px] font-bold text-[#2E434D]">
                         {formatShortDate(confirmed.date)} · {confirmed.time} ({confirmed.timezone})
                       </div>
                       <div className="text-[13px] text-[#4B5660] mt-0.5">
@@ -249,7 +249,7 @@ export const BookCallPage: React.FC = () => {
                       <div className="text-[12px] font-extrabold uppercase tracking-wider text-[#7B858A]">
                         Selected Service Tier
                       </div>
-                      <div className="mt-1 font-heading text-[18px] font-bold text-[#DB261E]">
+                      <div className="mt-1 font-heading text-[17px] sm:text-[18px] font-bold text-[#DB261E]">
                         {activeTierObj?.name || confirmed.tier}
                       </div>
                       <div className="text-[13px] text-[#4B5660] mt-0.5 capitalize">
@@ -258,13 +258,12 @@ export const BookCallPage: React.FC = () => {
                     </div>
                   </div>
 
-                  {/* Zoom Link + Calendar Invite */}
-                  <div className="rounded-[16px] bg-[#FFF0F2]/70 border border-[#FFE3E6] p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-                    <div className="flex items-start gap-3">
+                  <div className="rounded-[16px] bg-[#FFF0F2]/70 border border-[#FFE3E6] p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                    <div className="flex items-start gap-3 min-w-0">
                       <span className="w-10 h-10 rounded-[12px] bg-[#DB261E] text-white inline-flex items-center justify-center shrink-0">
                         <Video className="w-5 h-5" />
                       </span>
-                      <div>
+                      <div className="min-w-0">
                         <div className="font-heading text-[16px] font-bold text-[#101E32]">
                           Private Zoom Meeting Room Ready
                         </div>
@@ -272,7 +271,7 @@ export const BookCallPage: React.FC = () => {
                           href={confirmed.zoomUrl}
                           target="_blank"
                           rel="noreferrer"
-                          className="text-[14px] font-semibold text-[#DB261E] hover:underline break-all"
+                          className="text-[13.5px] font-semibold text-[#DB261E] hover:underline break-all"
                         >
                           {confirmed.zoomUrl}
                         </a>
@@ -282,78 +281,75 @@ export const BookCallPage: React.FC = () => {
                     <a
                       href={`/api/bookings/${encodeURIComponent(confirmed.id)}/ics`}
                       download
-                      className="btn-pill btn-header-outline shrink-0"
+                      className="btn-pill btn-header-outline w-full sm:w-auto shrink-0"
                     >
-                      <Download className="w-4 h-4" />
+                      <Download className="w-4 h-4 shrink-0" />
                       Download Calendar Invite (.ics)
                     </a>
                   </div>
 
-                  {/* Next Step Handoff into Stage 3 Retainer Payment */}
-                  <div className="pt-4 border-t border-[#E9EBED] flex flex-col sm:flex-row items-center justify-between gap-4">
+                  <div className="pt-4 border-t border-[#E9EBED] flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-4">
                     <div className="text-[14px] text-[#4B5660]">
-                      Want to skip the wait and activate your CPA pod &amp; Client Portal today?
+                      Want to activate your CPA pod &amp; Client Portal today?
                       <span className="block font-semibold text-[#2E434D]">
-                        We’ll carry all your details straight into Retainer Onboarding.
+                        We carry all your details straight into Retainer Checkout.
                       </span>
                     </div>
                     <button
                       type="button"
                       onClick={proceedToRetainer}
-                      className="btn-pill btn-hero-primary shrink-0"
+                      className="btn-pill btn-hero-primary w-full sm:w-auto shrink-0"
                     >
-                      Ready to Lock In Your Team? Proceed to Retainer Payment
-                      <ArrowRight className="w-4 h-4" />
+                      Proceed to Retainer Payment
+                      <ArrowRight className="w-4 h-4 shrink-0" />
                     </button>
                   </div>
                 </div>
               </div>
             </div>
           ) : (
-            /* 2-COLUMN DISCOVERY BOOKING FLOW */
             <div>
-              <div className="mb-8">
-                <div className="font-heading text-[14px] font-bold uppercase tracking-wider text-[#DB261E]">
+              <div className="mb-7 sm:mb-8">
+                <div className="font-heading text-[13.5px] font-bold uppercase tracking-wider text-[#DB261E]">
                   STAGE 2 · DISCOVERY CALL BOOKING
                 </div>
-                <h1 className="font-heading text-[32px] sm:text-[38px] font-bold text-[#2E434D] leading-tight">
+                <h1 className="font-heading text-[28px] sm:text-[38px] font-bold text-[#2E434D] leading-tight">
                   Schedule Your Free <span className="text-[#DB261E]">30-Min Financial Diagnostic</span>
                 </h1>
-                <p className="mt-2 text-[16px] text-[#4B5660]">
+                <p className="mt-2 text-[15px] sm:text-[16px] text-[#4B5660]">
                   Pick a live slot on our Lead CPA calendar and share a few business details so we
                   come prepared with concrete tax and close recommendations.
                 </p>
               </div>
 
-              <div className="grid grid-cols-1 lg:grid-cols-12 gap-7 items-start">
-                {/* LEFT COLUMN: Summary & Advisor Trust Card */}
+              <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-7 items-start">
+                {/* LEFT COLUMN */}
                 <aside className="lg:col-span-4 space-y-5 lg:sticky lg:top-[100px]">
-                  {/* Selected Tier Recap Card */}
-                  <div className="card-elevated p-6">
+                  <div className="card-elevated p-5 sm:p-6">
                     <div className="flex items-center justify-between gap-2 mb-3">
                       <span className="text-[12px] font-extrabold uppercase tracking-wider text-[#DB261E]">
                         Selected Fixed Tier
                       </span>
                       <span className="rounded-full bg-[#FFF0F2] text-[#DB261E] text-[11.5px] font-bold px-2.5 py-0.5 capitalize">
-                        {billing === 'quarterly' ? 'Quarterly (-10%)' : 'Monthly'}
+                        {billing === 'quarterly' ? `Quarterly (Save ${discountPct}%)` : 'Monthly'}
                       </span>
                     </div>
 
-                    {/* Change Tier Dropdown */}
                     <label className="block text-[12.5px] font-bold text-[#4B5660] mb-1.5">
                       Service Tier
                     </label>
                     <select
                       value={selectedTier}
                       onChange={(e) => handleTierSwitch(e.target.value as TierSlug)}
-                      className="w-full rounded-[12px] border border-[#E9EBED] bg-[#F7F7F7] px-3.5 py-2.5 text-[14.5px] font-bold text-[#2E434D] focus:outline-none focus:border-[#DB261E]"
+                      className="w-full rounded-[12px] border border-[#E9EBED] bg-[#F7F7F7] px-3.5 py-2.5 text-[14px] font-bold text-[#2E434D] focus:outline-none focus:border-[#DB261E]"
                     >
-                      <option value="core">Bookkeeping Core (Rp 9.500.000/mo)</option>
-                      <option value="growth">Growth Bookkeeping + Tax (Rp 22.500.000/mo)</option>
-                      <option value="cfo">Fractional CFO Advisory (Rp 48.000.000/mo)</option>
+                      {siteConfig.tiers.map((t) => (
+                        <option key={t.slug} value={t.slug}>
+                          {t.name} ({formatCurrency(t.monthlyPrice, false, currency)}/mo)
+                        </option>
+                      ))}
                     </select>
 
-                    {/* Billing Cadence mini toggle */}
                     <div className="mt-3 grid grid-cols-2 gap-1.5 bg-[#F5F5F5] p-1 rounded-[12px] border border-[#E9EBED]">
                       <button
                         type="button"
@@ -375,18 +371,20 @@ export const BookCallPage: React.FC = () => {
                             : 'text-[#4B5660]'
                         }`}
                       >
-                        Quarterly (-10%)
+                        Quarterly ({discountPct}% Off)
                       </button>
                     </div>
 
                     {activeTierObj && (
                       <>
-                        <div className="mt-4 pb-4 border-b border-[#E9EBED] flex items-baseline gap-1.5">
-                          <span className="font-hero text-[24px] font-extrabold text-[#101E32]">
+                        <div className="mt-4 pb-4 border-b border-[#E9EBED] flex flex-wrap items-baseline gap-1.5">
+                          <span className="font-hero text-[22px] sm:text-[24px] font-extrabold text-[#101E32] break-words">
                             {formatCurrency(
                               billing === 'quarterly'
                                 ? activeTierObj.quarterlyMonthlyPrice
-                                : activeTierObj.monthlyPrice
+                                : activeTierObj.monthlyPrice,
+                              false,
+                              currency
                             )}
                           </span>
                           <span className="text-[13.5px] font-semibold text-[#7B858A]">/mo fixed</span>
@@ -413,22 +411,24 @@ export const BookCallPage: React.FC = () => {
                     </div>
                   </div>
 
-                  {/* Lead Advisor Trust Card */}
-                  <div className="card-elevated p-6">
+                  {/* Live CMS Advisor Card */}
+                  <div className="card-elevated p-5 sm:p-6">
                     <div className="flex items-center gap-3.5">
                       <img
                         src="/images/hero-advisor.jpg"
-                        alt="Elena Vance, CPA & Lead Fractional CFO"
-                        className="w-14 h-14 rounded-full object-cover object-top border-2 border-[#DB261E]"
+                        alt={siteConfig.contact.advisorName}
+                        className="w-14 h-14 rounded-full object-cover object-top border-2 border-[#DB261E] shrink-0"
                       />
-                      <div>
+                      <div className="min-w-0">
                         <div className="font-heading text-[17px] font-bold text-[#101E32] leading-tight">
-                          Elena Vance, CPA
+                          {siteConfig.contact.advisorName}
                         </div>
                         <div className="text-[13px] font-semibold text-[#DB261E]">
-                          Lead Fractional CFO &amp; Partner
+                          {siteConfig.contact.advisorTitle}
                         </div>
-                        <div className="text-[12px] text-[#7B858A]">CPA · MBA · 14+ yrs Advisory</div>
+                        <div className="text-[12px] text-[#7B858A]">
+                          {siteConfig.contact.advisorCredentials}
+                        </div>
                       </div>
                     </div>
 
@@ -452,28 +452,27 @@ export const BookCallPage: React.FC = () => {
                       </ol>
                     </div>
 
-                    <div className="mt-4 rounded-[12px] bg-[#DCFCE7]/70 border border-[#BBF7D0] px-3.5 py-2.5 flex items-center gap-2 text-[13px] font-bold text-[#15803D]">
+                    <div className="mt-4 rounded-[12px] bg-[#DCFCE7]/70 border border-[#BBF7D0] px-3.5 py-2.5 flex items-center gap-2 text-[12.5px] font-bold text-[#15803D]">
                       <ShieldCheck className="w-4 h-4 shrink-0" />
                       Zero obligation · No hourly fees · Instant .ics invite
                     </div>
                   </div>
                 </aside>
 
-                {/* RIGHT COLUMN: Interactive Scheduler + Validated Business Intake Form */}
+                {/* RIGHT COLUMN */}
                 <form onSubmit={handleSubmit} className="lg:col-span-8 space-y-6">
-                  {/* Step A: Date & Time Selection */}
-                  <div className="card-elevated p-6 sm:p-7">
+                  <div className="card-elevated p-5 sm:p-7">
                     <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-5">
                       <div className="flex items-center gap-2.5">
-                        <span className="w-9 h-9 rounded-[10px] blush-icon-tile text-[#DB261E] inline-flex items-center justify-center">
+                        <span className="w-9 h-9 rounded-[10px] blush-icon-tile text-[#DB261E] inline-flex items-center justify-center shrink-0">
                           <Calendar className="w-5 h-5" />
                         </span>
                         <div>
-                          <h2 className="font-heading text-[21px] font-bold text-[#2E434D] leading-tight">
+                          <h2 className="font-heading text-[20px] sm:text-[21px] font-bold text-[#2E434D] leading-tight">
                             1. Select Date &amp; Time Slot
                           </h2>
                           <p className="text-[13px] text-[#7B858A]">
-                            Live availability across the next 10 business days
+                            Live availability across the next 10 open business days
                           </p>
                         </div>
                       </div>
@@ -486,7 +485,7 @@ export const BookCallPage: React.FC = () => {
                           onChange={(e) => setTimezone(e.target.value)}
                           className="rounded-full border border-[#E9EBED] bg-[#F7F7F7] px-3 py-1.5 text-[13px] font-bold text-[#2E434D] focus:outline-none focus:border-[#DB261E]"
                         >
-                          {TIMEZONES.map((tz) => (
+                          {timezones.map((tz) => (
                             <option key={tz} value={tz}>
                               {tz}
                             </option>
@@ -495,7 +494,6 @@ export const BookCallPage: React.FC = () => {
                       </div>
                     </div>
 
-                    {/* 10 Business Day Grid */}
                     <div className="grid grid-cols-2 sm:grid-cols-5 gap-2.5">
                       {days.map((d) => {
                         const chip = formatDayChip(d.date);
@@ -515,17 +513,17 @@ export const BookCallPage: React.FC = () => {
                                 : 'bg-white border-[#E9EBED] hover:border-[#DB261E]/60'
                             }`}
                           >
-                            <div className="text-[11.5px] font-bold uppercase text-[#7B858A]">
+                            <div className="text-[11px] font-bold uppercase text-[#7B858A]">
                               {chip.weekday} · {chip.month}
                             </div>
                             <div
-                              className={`font-hero text-[22px] font-extrabold leading-tight ${
+                              className={`font-hero text-[20px] sm:text-[22px] font-extrabold leading-tight ${
                                 active ? 'text-[#DB261E]' : 'text-[#101E32]'
                               }`}
                             >
                               {chip.dayNum}
                             </div>
-                            <div className="mt-1 text-[11.5px] font-semibold text-[#15803D]">
+                            <div className="mt-1 text-[11px] font-semibold text-[#15803D]">
                               {soldOut ? 'Full' : `${d.availableCount} slots open`}
                             </div>
                           </button>
@@ -533,17 +531,16 @@ export const BookCallPage: React.FC = () => {
                       })}
                     </div>
 
-                    {/* Time Slots */}
                     <div className="mt-6 pt-5 border-t border-[#F1F3F5]">
                       <div className="flex items-center gap-2 text-[13.5px] font-bold text-[#2E434D] mb-3">
-                        <Clock className="w-4 h-4 text-[#DB261E]" />
+                        <Clock className="w-4 h-4 text-[#DB261E] shrink-0" />
                         Available Times for {selectedDate ? formatShortDate(selectedDate) : '...'} ({timezone})
                       </div>
 
                       {loadingSlots ? (
-                        <div className="text-[14px] text-[#7B858A] py-2">Loading live slots…</div>
+                        <div className="text-[14px] text-[#7B858A] py-2">Loading live slots...</div>
                       ) : (
-                        <div className="flex flex-wrap gap-2.5">
+                        <div className="flex flex-wrap gap-2">
                           {slots.map((slot) => {
                             const active = selectedTime === slot.time && slot.available;
                             return (
@@ -552,7 +549,7 @@ export const BookCallPage: React.FC = () => {
                                 type="button"
                                 disabled={!slot.available}
                                 onClick={() => setSelectedTime(slot.time)}
-                                className={`px-4 py-2.5 rounded-full text-[13.5px] font-bold border transition-all ${
+                                className={`px-3.5 sm:px-4 py-2 rounded-full text-[13px] font-bold border transition-all ${
                                   !slot.available
                                     ? 'bg-[#F5F5F5] border-[#E9EBED] text-[#94A3B8] line-through cursor-not-allowed'
                                     : active
@@ -562,7 +559,7 @@ export const BookCallPage: React.FC = () => {
                               >
                                 {slot.time}
                                 {!slot.available && (
-                                  <span className="ml-1.5 text-[11px] no-underline inline-block">
+                                  <span className="ml-1 text-[11px] no-underline inline-block">
                                     (Booked)
                                   </span>
                                 )}
@@ -574,9 +571,9 @@ export const BookCallPage: React.FC = () => {
                     </div>
                   </div>
 
-                  {/* Step B: Business Intake Form */}
-                  <div className="card-elevated p-6 sm:p-7">
-                    <h2 className="font-heading text-[21px] font-bold text-[#2E434D] mb-1">
+                  {/* Business Intake Form */}
+                  <div className="card-elevated p-5 sm:p-7">
+                    <h2 className="font-heading text-[20px] sm:text-[21px] font-bold text-[#2E434D] mb-1">
                       2. Tell Us About Your Business
                     </h2>
                     <p className="text-[13.5px] text-[#7B858A] mb-5">
@@ -619,7 +616,7 @@ export const BookCallPage: React.FC = () => {
                         <input
                           type="text"
                           required
-                          placeholder="Beacon Labs LLC"
+                          placeholder="PT Beacon Labs Indonesia"
                           value={companyName}
                           onChange={(e) => setCompanyName(e.target.value)}
                           className="w-full rounded-[12px] border border-[#E9EBED] bg-white px-3.5 py-2.5 text-[14.5px] text-[#101E32] focus:outline-none focus:border-[#DB261E]"
@@ -628,11 +625,11 @@ export const BookCallPage: React.FC = () => {
 
                       <div>
                         <label className="block text-[13px] font-bold text-[#2E434D] mb-1.5">
-                          Phone Number <span className="text-[#7B858A] font-normal">(optional)</span>
+                          Phone / WhatsApp <span className="text-[#7B858A] font-normal">(optional)</span>
                         </label>
                         <input
                           type="tel"
-                          placeholder="(555) 234-5678"
+                          placeholder="+62 812 3456 7890"
                           value={phone}
                           onChange={(e) => setPhone(e.target.value)}
                           className="w-full rounded-[12px] border border-[#E9EBED] bg-white px-3.5 py-2.5 text-[14.5px] text-[#101E32] focus:outline-none focus:border-[#DB261E]"
@@ -691,7 +688,6 @@ export const BookCallPage: React.FC = () => {
                       </div>
                     </div>
 
-                    {/* Multi-Select Primary Goals */}
                     <div className="mt-5">
                       <label className="block text-[13px] font-bold text-[#2E434D] mb-2">
                         Primary Goals <span className="text-[#7B858A] font-normal">(select all that apply)</span>
@@ -704,7 +700,7 @@ export const BookCallPage: React.FC = () => {
                               key={goal}
                               type="button"
                               onClick={() => toggleGoal(goal)}
-                              className={`px-3.5 py-2 rounded-full text-[13px] font-bold border transition-all cursor-pointer ${
+                              className={`px-3 py-1.5 rounded-full text-[12.5px] font-bold border transition-all cursor-pointer ${
                                 selected
                                   ? 'bg-[#FFF0F2] border-[#DB261E] text-[#DB261E]'
                                   : 'bg-[#F7F7F7] border-[#E9EBED] text-[#2E434D] hover:border-[#DB261E]/50'
@@ -718,7 +714,6 @@ export const BookCallPage: React.FC = () => {
                       </div>
                     </div>
 
-                    {/* Notes */}
                     <div className="mt-5">
                       <label className="block text-[13px] font-bold text-[#2E434D] mb-1.5">
                         Notes or Specific Questions{' '}
@@ -726,7 +721,7 @@ export const BookCallPage: React.FC = () => {
                       </label>
                       <textarea
                         rows={3}
-                        placeholder="e.g., Switching from our current CPA before Q1, planning 3 hires, need S-Corp optimization..."
+                        placeholder="Share close bottlenecks, tax planning goals, or transition timing..."
                         value={notes}
                         onChange={(e) => setNotes(e.target.value)}
                         className="w-full rounded-[12px] border border-[#E9EBED] bg-white px-3.5 py-2.5 text-[14.5px] text-[#101E32] focus:outline-none focus:border-[#DB261E]"
@@ -747,10 +742,10 @@ export const BookCallPage: React.FC = () => {
                       <button
                         type="submit"
                         disabled={submitting}
-                        className="btn-pill btn-hero-primary py-3.5 px-7 disabled:opacity-60"
+                        className="btn-pill btn-hero-primary w-full sm:w-auto py-3.5 px-7 disabled:opacity-60"
                       >
-                        {submitting ? 'Confirming Slot…' : 'Confirm Discovery Call'}
-                        <ArrowRight className="w-4 h-4" />
+                        {submitting ? 'Confirming Slot...' : 'Confirm Discovery Call'}
+                        <ArrowRight className="w-4 h-4 shrink-0" />
                       </button>
                     </div>
                   </div>
@@ -761,8 +756,7 @@ export const BookCallPage: React.FC = () => {
         </div>
       </main>
 
-      <SiteFooter topSurface="light" />
+      <SiteFooter topSurface="light" siteConfig={siteConfig} />
     </div>
   );
 };
-

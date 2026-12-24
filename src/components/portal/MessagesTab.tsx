@@ -61,7 +61,7 @@ export const MessagesTab: React.FC<MessagesTabProps> = ({ pod, messages, onMessa
   return (
     <div className="grid grid-cols-1 xl:grid-cols-12 gap-6 items-start">
       {/* Left Assigned Pod Roster */}
-      <aside className="xl:col-span-4 bg-white rounded-[18px] border border-[#E9EBED] p-6 shadow-[0_8px_22px_rgba(46,67,77,0.04)] space-y-4">
+      <aside className="xl:col-span-4 bg-white rounded-[18px] border border-[#E9EBED] p-4 sm:p-6 shadow-[0_8px_22px_rgba(46,67,77,0.04)] space-y-4">
         <div>
           <div className="text-[12px] font-extrabold uppercase tracking-wider text-[#DB261E]">
             YOUR DEDICATED POD
@@ -70,7 +70,7 @@ export const MessagesTab: React.FC<MessagesTabProps> = ({ pod, messages, onMessa
             Direct Advisory Team
           </h3>
           <p className="text-[13px] text-[#7B858A] mt-0.5">
-            Unlimited portal messaging included in your fixed retainer—zero hourly charges.
+            Unlimited portal messaging included in your fixed retainer with zero hourly charges.
           </p>
         </div>
 
@@ -103,7 +103,7 @@ export const MessagesTab: React.FC<MessagesTabProps> = ({ pod, messages, onMessa
       {/* Right Threaded Messages & Composer */}
       <div className="xl:col-span-8 bg-white rounded-[18px] border border-[#E9EBED] shadow-[0_8px_22px_rgba(46,67,77,0.04)] overflow-hidden flex flex-col">
         {/* Topic Filter Bar */}
-        <div className="px-6 py-4 border-b border-[#E9EBED] flex flex-wrap items-center justify-between gap-3 bg-[#F8FAFD]">
+        <div className="px-4 sm:px-6 py-4 border-b border-[#E9EBED] flex flex-wrap items-center justify-between gap-3 bg-[#F8FAFD]">
           <div className="flex items-center gap-2">
             <MessageSquare className="w-5 h-5 text-[#DB261E]" />
             <h2 className="font-heading text-[20px] font-bold text-[#2E434D]">Advisor Messages</h2>
@@ -128,7 +128,7 @@ export const MessagesTab: React.FC<MessagesTabProps> = ({ pod, messages, onMessa
         </div>
 
         {/* Thread Feed */}
-        <div className="p-6 space-y-4 max-h-[430px] overflow-y-auto bg-[#F8FAFD]/50">
+        <div className="p-4 sm:p-6 space-y-4 max-h-[430px] overflow-y-auto bg-[#F8FAFD]/50">
           {filtered.length === 0 ? (
             <div className="text-center py-8 text-[14px] text-[#7B858A]">
               No messages in this topic yet. Start a conversation with your pod below!
@@ -142,7 +142,7 @@ export const MessagesTab: React.FC<MessagesTabProps> = ({ pod, messages, onMessa
                   className={`flex flex-col ${isClient ? 'items-end' : 'items-start'}`}
                 >
                   <div
-                    className={`max-w-[85%] rounded-[16px] p-4 border ${
+                    className={`max-w-[92%] sm:max-w-[85%] rounded-[16px] p-3.5 sm:p-4 border ${
                       isClient
                         ? 'bg-[#101E32] text-white border-[#101E32]'
                         : 'bg-white text-[#333333] border-[#E9EBED] shadow-xs'

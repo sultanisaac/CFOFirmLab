@@ -2,12 +2,13 @@ import React from 'react';
 import { CheckCircle2, Printer, X } from 'lucide-react';
 import { BrandMark } from '../BrandMark';
 import { formatCurrency, formatShortDate } from '../../lib/api';
-import type { InvoiceRecord } from '../../types';
+import type { CurrencyCode, InvoiceRecord } from '../../types';
 
 interface InvoiceReceiptModalProps {
   invoice: InvoiceRecord;
   companyName: string;
   clientEmail: string;
+  currency?: CurrencyCode;
   onClose: () => void;
 }
 
@@ -15,12 +16,14 @@ export const InvoiceReceiptModal: React.FC<InvoiceReceiptModalProps> = ({
   invoice,
   companyName,
   clientEmail,
+  currency,
   onClose,
 }) => {
+  const activeCurrency: CurrencyCode = invoice.currency || currency || 'IDR';
   return (
-    <div className="fixed inset-0 z-50 bg-[#101E32]/45 backdrop-blur-[2px] flex items-center justify-center p-4 overflow-y-auto">
-      <div className="bg-white rounded-[20px] max-w-2xl w-full border border-[#E9EBED] shadow-2xl overflow-hidden my-6">
-        <div className="px-6 py-5 border-b border-[#E9EBED] flex items-center justify-between bg-[#F8FAFD]">
+    <div className="fixed inset-0 z-50 bg-[#101E32]/45 backdrop-blur-[2px] flex items-center justify-center p-2.5 sm:p-4 overflow-y-auto">
+      <div className="bg-white rounded-[20px] max-w-2xl w-full border border-[#E9EBED] shadow-2xl overflow-hidden my-4 sm:my-6">
+        <div className="px-4 sm:px-6 py-4 sm:py-5 border-b border-[#E9EBED] flex flex-wrap items-center justify-between gap-3 bg-[#F8FAFD]">
           <BrandMark size="sm" />
           <div className="flex items-center gap-2 no-print">
             <button
@@ -42,21 +45,30 @@ export const InvoiceReceiptModal: React.FC<InvoiceReceiptModalProps> = ({
           </div>
         </div>
 
-        <div className="p-7 space-y-6">
+        <div className="p-4 sm:p-7 space-y-5 sm:space-y-6">
           <div className="flex flex-wrap items-start justify-between gap-4">
             <div>
               <div className="text-[12px] font-extrabold uppercase tracking-wider text-[#DB261E]">
-                Paid Retainer Receipt
+                Retainer Invoice Receipt
               </div>
-              <h2 className="mt-1 font-heading text-[24px] font-bold text-[#101E32]">
+              <h2 className="mt-1 font-heading text-[21px] sm:text-[24px] font-bold text-[#101E32]">
                 Invoice {invoice.id}
               </h2>
-              <div className="text-[14px] text-[#4B5660] mt-0.5">
+              <div className="text-[13.5px] text-[#4B5660] mt-0.5">
                 Date Issued: {formatShortDate(invoice.date)}
+                {invoice.externalId ? ` · Ref: ${invoice.externalId}` : ''}
               </div>
             </div>
 
-            <span className="inline-flex items-center gap-1.5 rounded-full bg-[#DCFCE7] text-[#15803D] px-3.5 py-1.5 text-[13px] font-extrabold">
+            <span
+              className={`inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-[13px] font-extrabold ${
+                String(invoice.status).toUpperCase() === 'PAID'
+                  ? 'bg-[#DCFCE7] text-[#15803D]'
+                  : String(invoice.status).toUpperCase() === 'PENDING'
+                  ? 'bg-[#FEF3C7] text-[#B45309]'
+                  : 'bg-[#FFF0F2] text-[#DB261E]'
+              }`}
+            >
               <CheckCircle2 className="w-4 h-4" />
               {invoice.status}
             </span>
@@ -87,19 +99,19 @@ export const InvoiceReceiptModal: React.FC<InvoiceReceiptModalProps> = ({
               </thead>
               <tbody>
                 {invoice.lineItems.map((item) => (
-                  <tr key={item.label} className="border-b border-[#F1F3F5] text-[14.5px]">
+                  <tr key={item.label} className="border-b border-[#F1F3F5] text-[14px]">
                     <td className="py-3.5 px-4 text-[#2E434D] font-medium">{item.label}</td>
-                    <td className="py-3.5 px-4 text-right font-mono font-semibold text-[#101E32]">
-                      {formatCurrency(item.amount)}
+                    <td className="py-3.5 px-4 text-right font-mono font-semibold text-[#101E32] whitespace-nowrap">
+                      {formatCurrency(item.amount, false, activeCurrency)}
                     </td>
                   </tr>
                 ))}
                 <tr className="bg-[#FFF9F9]">
                   <td className="py-3.5 px-4 font-heading text-[16px] font-bold text-[#101E32]">
-                    Total Paid
+                    Total Amount
                   </td>
-                  <td className="py-3.5 px-4 text-right font-hero text-[20px] font-extrabold text-[#DB261E]">
-                    {formatCurrency(invoice.amount)}
+                  <td className="py-3.5 px-4 text-right font-hero text-[18px] sm:text-[20px] font-extrabold text-[#DB261E] whitespace-nowrap">
+                    {formatCurrency(invoice.amount, false, activeCurrency)}
                   </td>
                 </tr>
               </tbody>

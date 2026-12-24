@@ -56,11 +56,12 @@
     font-family: "Nunito Sans", -apple-system, BlinkMacSystemFont, sans-serif;
     color: var(--body-base);
     background-color: var(--surface-white);
+    overflow-x: clip;
   }
 
   body {
     margin: 0;
-    overflow-x: hidden;
+    overflow-x: clip;
     background-color: var(--surface-white);
     color: var(--body-base);
   }
@@ -105,9 +106,9 @@
   .hero-white-veil {
     background: linear-gradient(
       180deg,
-      rgba(255, 255, 255, 0.95) 0%,
-      rgba(255, 255, 255, 0.9) 55%,
-      rgba(255, 255, 255, 0.72) 100%
+      rgba(255, 255, 255, 0.96) 0%,
+      rgba(255, 255, 255, 0.92) 60%,
+      rgba(255, 255, 255, 0.78) 100%
     );
   }
 }
@@ -128,7 +129,7 @@
   background: linear-gradient(135deg, #FFF3F3 0%, #FFE3E6 100%);
 }
 
-/* Signature 8 Pill Button Variants */
+/* Signature 8 Pill Button Variants with mobile-safe wrapping */
 .btn-pill {
   display: inline-flex;
   align-items: center;
@@ -136,12 +137,22 @@
   gap: 0.5rem;
   border-radius: 999px;
   font-family: "Nunito Sans", sans-serif;
-  font-size: 14.5px;
+  font-size: 14px;
   font-weight: 700;
-  line-height: 1;
+  line-height: 1.25;
+  text-align: center;
+  max-width: 100%;
+  white-space: normal;
   transition: transform 0.18s ease, box-shadow 0.18s ease, background-color 0.18s ease, border-color 0.18s ease, color 0.18s ease;
   cursor: pointer;
-  white-space: nowrap;
+}
+
+@media (min-width: 640px) {
+  .btn-pill {
+    font-size: 14.5px;
+    line-height: 1.1;
+    white-space: nowrap;
+  }
 }
 
 .btn-pill:active {
@@ -152,7 +163,7 @@
   background: #FFFFFF;
   border: 1px solid #DD2B23;
   color: #DB261E;
-  padding: 0.68rem 1.2rem;
+  padding: 0.62rem 1.05rem;
 }
 .btn-header-outline:hover {
   background: #FFF0F2;
@@ -163,7 +174,7 @@
   background: #DD2B23;
   border: 1px solid #DD2B23;
   color: #FFFFFF;
-  padding: 0.68rem 1.25rem;
+  padding: 0.62rem 1.15rem;
   box-shadow: 0 6px 14px rgba(221, 43, 35, 0.18);
 }
 .btn-header-solid:hover {
@@ -177,7 +188,7 @@
   font-weight: 700;
   background: linear-gradient(90deg, #980000 0%, #C8000B 52%, #FA001C 100%);
   color: #FFFFFF;
-  padding: 0.92rem 1.65rem;
+  padding: 0.88rem 1.45rem;
   box-shadow: 0 8px 20px rgba(130, 0, 0, 0.16);
 }
 .btn-hero-primary:hover {
@@ -192,7 +203,7 @@
   background: rgba(255, 255, 255, 0.92);
   color: #303743;
   border: 1px solid rgba(167, 37, 46, 0.22);
-  padding: 0.6rem 0.65rem 0.6rem 1.35rem;
+  padding: 0.56rem 0.65rem 0.56rem 1.25rem;
   box-shadow: 0 5px 20px rgba(44, 46, 54, 0.07);
 }
 .btn-hero-secondary:hover {
@@ -205,7 +216,7 @@
   background: #DB261E;
   border: 1px solid #DB261E;
   color: #FFFFFF;
-  padding: 0.85rem 1.55rem;
+  padding: 0.82rem 1.45rem;
   box-shadow: 0 7px 16px rgba(219, 38, 30, 0.14);
 }
 .btn-section-primary:hover {
@@ -219,7 +230,7 @@
   background: #FFFFFF;
   border: 1px solid #DB261E;
   color: #DB261E;
-  padding: 0.85rem 1.5rem;
+  padding: 0.82rem 1.4rem;
 }
 .btn-section-secondary:hover {
   background: #FFF0F2;
@@ -230,7 +241,7 @@
   background: #FFFFFF;
   border: 1px solid #FFFFFF;
   color: #A82622;
-  padding: 0.88rem 1.55rem;
+  padding: 0.85rem 1.45rem;
   box-shadow: 0 7px 16px rgba(80, 20, 20, 0.12);
 }
 .btn-on-crimson-white:hover {
@@ -243,7 +254,7 @@
   background: transparent;
   border: 1px solid rgba(255, 255, 255, 0.68);
   color: #FFFFFF;
-  padding: 0.88rem 1.5rem;
+  padding: 0.85rem 1.4rem;
 }
 .btn-on-crimson-ghost:hover {
   background: rgba(255, 255, 255, 0.12);
@@ -255,14 +266,14 @@
 .card-elevated {
   background: #FFFFFF;
   border: 1px solid #E9EBED;
-  border-radius: 18px;
+  border-radius: 16px;
   box-shadow: 0 10px 28px rgba(46, 67, 77, 0.067);
 }
 
 .card-featured {
   background: #F7F7F7;
   border: 1px solid #EEEEEE;
-  border-radius: 17px;
+  border-radius: 16px;
 }
 
 .header-shadow {
@@ -273,6 +284,15 @@
 .dot-grid-pattern {
   background-image: radial-gradient(rgba(46, 67, 77, 0.16) 1.5px, transparent 1.5px);
   background-size: 16px 16px;
+}
+
+/* Clean Scrollbar Hide for Horizontal Mobile Pill Strips */
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
 }
 
 /* Smooth Marquee for Tech Stack Bar */
@@ -301,4 +321,3 @@
     display: none !important;
   }
 }
-

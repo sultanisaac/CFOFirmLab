@@ -6,44 +6,56 @@ import {
   Building,
   CheckCircle2,
   CreditCard,
+  ExternalLink,
   Eye,
   EyeOff,
   FileSignature,
   Lock,
+  QrCode,
   Receipt,
   ShieldCheck,
   Sparkles,
+  Wallet,
 } from 'lucide-react';
 import { FunnelStepper } from '../components/FunnelStepper';
 import { SiteFooter } from '../components/SiteFooter';
 import { SiteHeader } from '../components/SiteHeader';
 import { InvoiceReceiptModal } from '../components/portal/InvoiceReceiptModal';
 import { apiRequest, formatCurrency, setAuthToken } from '../lib/api';
+import { useSiteConfig } from '../lib/useSiteConfig';
 import type {
   BillingCycle,
   ClientProfile,
   DiscoveryBooking,
   InvoiceRecord,
-  OptionalAddon,
-  ServiceTier,
   TierSlug,
 } from '../types';
 
 const ENTITY_TYPES = ['PT', 'PT PMA', 'CV', 'LLC', 'S-Corp', 'C-Corp'];
 
-interface RetainerActivationResponse {
-  token: string;
-  client: ClientProfile;
+const XENDIT_CHANNELS = [
+  { id: 'VIRTUAL_ACCOUNT_BCA', label: 'Virtual Account (BCA / Mandiri / BNI / BRI)', sub: '0% processing fee · Instant reconciliation', icon: Building },
+  { id: 'QRIS', label: 'QRIS Instant Pay', sub: 'Scan from any Indonesian banking or e-wallet app', icon: QrCode },
+  { id: 'EWALLET_OVO_DANA', label: 'E-Wallet (OVO / DANA / ShopeePay)', sub: 'Fast mobile approval', icon: Wallet },
+  { id: 'CREDIT_CARD', label: 'Corporate / Credit Card', sub: 'Visa, Mastercard, JCB, Corporate Cards', icon: CreditCard },
+];
+
+interface ActivatedState {
+  client: ClientProfile | null;
   invoice: InvoiceRecord;
-  bookingLinked: boolean;
 }
 
 export const RetainerPage: React.FC = () => {
   const [searchParams] = useSearchParams();
   const location = useLocation();
   const navigate = useNavigate();
+  const { config: siteConfig } = useSiteConfig();
 
   const handoffBooking = (location.state as { booking?: DiscoveryBooking } | null)?.booking;
+
+  const returnStatus = searchParams.get('status');
+  const returnRef = searchParams.get('ref');
+  const returnSim = searchParams.get('sim');
 
   const initialTier = (['core', 'growth', 'cfo'].includes(
     searchParams.get('tier') || handoffBooking?.tier || ''
@@ -55,9 +67,6 @@ export const RetainerPage: React.FC = () => {
     ? 'quarterly'
     : 'monthly') as BillingCycle;
   const initialAddon = searchParams.get('addon');
-
-  const [tiers, setTiers] = useState<ServiceTier[]>([]);
-  const [addonsCatalog, setAddonsCatalog] = useState<OptionalAddon[]>([]);
 
   const [selectedTier, setSelectedTier] = useState<TierSlug>(initialTier);
   const [billing, setBilling] = useState<BillingCycle>(initialBilling);
@@ -81,65 +90,68 @@ export const RetainerPage: React.FC = () => {
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
 
-  // Engagement agreement & e-signature
   const [agreedToTerms, setAgreedToTerms] = useState(false);
   const [signatureName, setSignatureName] = useState(
     searchParams.get('name') || handoffBooking?.fullName || ''
   );
-
-  // Payment method state
-  const [paymentMethod, setPaymentMethod] = useState<'ach' | 'card'>('ach');
-  const [achRouting, setAchRouting] = useState('');
-  const [achAccount, setAchAccount] = useState('');
-  const [achHolder, setAchHolder] = useState(
-    searchParams.get('company') || handoffBooking?.companyName || ''
-  );
-  const [cardNumber, setCardNumber] = useState('');
-  const [cardExpiry, setCardExpiry] = useState('');
-  const [cardCvc, setCardCvc] = useState('');
-  const [billingZip, setBillingZip] = useState('');
+  const [paymentChannel, setPaymentChannel] = useState('VIRTUAL_ACCOUNT_BCA');
 
   const [submitting, setSubmitting] = useState(false);
+  const [checkingReturn, setCheckingReturn] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [activated, setActivated] = useState<RetainerActivationResponse | null>(null);
+  const [pendingInvoice, setPendingInvoice] = useState<{
+    invoice: InvoiceRecord;
+    invoiceUrl: string;
+    mode: string;
+  } | null>(null);
+  const [activated, setActivated] = useState<ActivatedState | null>(null);
   const [receiptOpen, setReceiptOpen] = useState(false);
 
+  // Handle Xendit redirect-back (/retainer?status=success|failed&ref=<externalId>)
   useEffect(() => {
     window.scrollTo({ top: 0 });
-    apiRequest<{ tiers: ServiceTier[]; addons: OptionalAddon[] }>('/api/tiers')
-      .then((res) => {
-        setTiers(res.tiers);
-        setAddonsCatalog(res.addons);
-      })
-      .catch(() => {});
-  }, []);
+    if (!returnRef) return;
 
-  const tierObj =
-    tiers.find((t) => t.slug === selectedTier) ||
-    ({
-      slug: selectedTier,
-      name:
-        selectedTier === 'core'
-          ? 'Bookkeeping Core'
-          : selectedTier === 'cfo'
-          ? 'Fractional CFO Advisory'
-          : 'Growth Bookkeeping + Tax',
-      monthlyPrice: selectedTier === 'core' ? 9500000 : selectedTier === 'cfo' ? 48000000 : 22500000,
-      quarterlyMonthlyPrice:
-        selectedTier === 'core' ? 8550000 : selectedTier === 'cfo' ? 43200000 : 20250000,
-      closeSla: selectedTier === 'core' ? 'Day 10' : 'Day 5',
-      deliverables: [],
-    } as Partial<ServiceTier>);
+    if (returnStatus === 'failed') {
+      setError(`Payment for reference ${returnRef} was cancelled or expired. You can retry checkout below.`);
+      return;
+    }
+
+    setCheckingReturn(true);
+    apiRequest<{ invoice: InvoiceRecord; client: ClientProfile | null; token: string | null }>(
+      `/api/xendit/invoice-status?ref=${encodeURIComponent(returnRef)}${returnSim === '1' ? '&sim=1' : ''}`
+    )
+      .then((res) => {
+        if (res.token) setAuthToken(res.token);
+        if (res.invoice.status === 'PAID') {
+          setActivated({ client: res.client, invoice: res.invoice });
+        } else {
+          setPendingInvoice({
+            invoice: res.invoice,
+            invoiceUrl: res.invoice.invoiceUrl || '',
+            mode: res.invoice.mode || 'sandbox-simulation',
+          });
+        }
+      })
+      .catch((err) => {
+        setError(err instanceof Error ? err.message : 'Unable to verify Xendit invoice status.');
+      })
+      .finally(() => setCheckingReturn(false));
+  }, [returnRef, returnStatus, returnSim]);
+
+  const currency = siteConfig.currency || 'IDR';
+  const discountPct = siteConfig.quarterlyDiscountPct ?? 10;
+  const tierObj = siteConfig.tiers.find((t) => t.slug === selectedTier) || siteConfig.tiers[1];
 
   const monthsInCycle = billing === 'quarterly' ? 3 : 1;
-  const baseMonthly = tierObj.monthlyPrice || 22500000;
+  const baseMonthly = tierObj?.monthlyPrice || 22500000;
   const effectiveMonthly =
-    billing === 'quarterly' ? tierObj.quarterlyMonthlyPrice || Math.round(baseMonthly * 0.9) : baseMonthly;
+    billing === 'quarterly' ? tierObj?.quarterlyMonthlyPrice || Math.round(baseMonthly * 0.9) : baseMonthly;
   const tierSubtotalBeforeDiscount = baseMonthly * monthsInCycle;
   const tierCycleTotal = effectiveMonthly * monthsInCycle;
   const quarterlyDiscount = tierSubtotalBeforeDiscount - tierCycleTotal;
 
-  const chosenAddons = addonsCatalog.filter((a) => selectedAddons.includes(a.id));
+  const chosenAddons = siteConfig.addons.filter((a) => selectedAddons.includes(a.id));
   const recurringAddonsCycle = chosenAddons
     .filter((a) => a.billingType === 'monthly')
     .reduce((sum, a) => sum + a.price * monthsInCycle, 0);
@@ -161,20 +173,7 @@ export const RetainerPage: React.FC = () => {
     );
   };
 
-  const fillSandboxPayment = () => {
-    if (paymentMethod === 'ach') {
-      setAchRouting('021000021');
-      setAchAccount('4821009384');
-      setAchHolder(companyName || fullName || 'Operating Account LLC');
-    } else {
-      setCardNumber('4242 4242 4242 4242');
-      setCardExpiry('09/29');
-      setCardCvc('424');
-      setBillingZip('10001');
-    }
-  };
-
-  const handleSubmit = async (e: React.FormEvent) => {
+  const handleCheckout = async (e: React.FormEvent, instantSandboxComplete = true) => {
     e.preventDefault();
     setError(null);
 
@@ -185,7 +184,14 @@ export const RetainerPage: React.FC = () => {
 
     setSubmitting(true);
     try {
-      const res = await apiRequest<RetainerActivationResponse>('/api/retainers', {
+      const res = await apiRequest<{
+        mode: 'live' | 'sandbox-simulation';
+        paidImmediately?: boolean;
+        token?: string;
+        client?: ClientProfile;
+        invoice: InvoiceRecord;
+        invoiceUrl: string;
+      }>('/api/xendit/create-invoice', {
         method: 'POST',
         body: JSON.stringify({
           tier: selectedTier,
@@ -198,24 +204,55 @@ export const RetainerPage: React.FC = () => {
           password,
           agreedToTerms,
           signatureName,
-          paymentMethod,
-          achRouting,
-          achAccount,
-          achHolder,
-          cardNumber,
-          cardExpiry,
-          cardCvc,
-          billingZip,
+          paymentChannel,
           bookingId,
+          instantSandboxComplete,
         }),
       });
-      setAuthToken(res.token);
-      setActivated(res);
+
+      if (res.mode === 'live' && res.invoiceUrl) {
+        window.location.href = res.invoiceUrl;
+        return;
+      }
+
+      if (res.paidImmediately && res.token && res.client) {
+        setAuthToken(res.token);
+        setActivated({ client: res.client, invoice: res.invoice });
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+        return;
+      }
+
+      setPendingInvoice({
+        invoice: res.invoice,
+        invoiceUrl: res.invoiceUrl,
+        mode: res.mode,
+      });
       window.scrollTo({ top: 0, behavior: 'smooth' });
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Unable to activate retainer.');
+      setError(err instanceof Error ? err.message : 'Unable to initiate Xendit checkout.');
     } finally {
       setSubmitting(false);
+    }
+  };
+
+  const completePendingSandbox = async () => {
+    if (!pendingInvoice) return;
+    setCheckingReturn(true);
+    setError(null);
+    try {
+      const ref = pendingInvoice.invoice.externalId || pendingInvoice.invoice.id;
+      const res = await apiRequest<{
+        invoice: InvoiceRecord;
+        client: ClientProfile | null;
+        token: string | null;
+      }>(`/api/xendit/invoice-status?ref=${encodeURIComponent(ref)}&sim=1`);
+      if (res.token) setAuthToken(res.token);
+      setPendingInvoice(null);
+      setActivated({ client: res.client, invoice: res.invoice });
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Unable to complete sandbox payment.');
+    } finally {
+      setCheckingReturn(false);
     }
   };
 
@@ -224,39 +261,47 @@ export const RetainerPage: React.FC = () => {
       <SiteHeader />
       <FunnelStepper currentStep={3} />
 
-      <main className="flex-1 py-10 md:py-14">
+      <main className="flex-1 py-8 md:py-14">
         <div className="max-w-[1180px] mx-auto px-4 sm:px-6">
-          {activated ? (
-            /* RETAINER ACTIVATED CELEBRATION CARD */
+          {checkingReturn ? (
+            <div className="max-w-xl mx-auto card-elevated p-8 text-center">
+              <div className="font-heading text-[22px] font-bold text-[#101E32]">
+                Verifying Xendit Payment Status...
+              </div>
+              <p className="mt-2 text-[14.5px] text-[#4B5660]">
+                Syncing your invoice confirmation and provisioning your Client Portal workspace.
+              </p>
+            </div>
+          ) : activated ? (
             <div className="max-w-3xl mx-auto">
               <div className="card-elevated overflow-hidden">
-                <div className="crimson-bottom-cta px-7 py-9 text-white text-center">
+                <div className="crimson-bottom-cta px-5 sm:px-7 py-8 sm:py-9 text-white text-center">
                   <div className="w-14 h-14 rounded-full bg-white text-[#DB261E] inline-flex items-center justify-center shadow-lg mb-4">
                     <CheckCircle2 className="w-8 h-8" />
                   </div>
-                  <div className="text-[12px] font-extrabold uppercase tracking-widest text-white/85">
-                    RETAINER ACTIVATED · CLIENT PORTAL PROVISIONED
+                  <div className="text-[11.5px] font-extrabold uppercase tracking-widest text-white/85">
+                    RETAINER ACTIVATED · XENDIT INVOICE PAID
                   </div>
-                  <h1 className="mt-2 font-heading text-[32px] sm:text-[36px] font-bold leading-tight">
-                    Welcome to CFOFirmLab, {activated.client.companyName}!
+                  <h1 className="mt-2 font-heading text-[26px] sm:text-[36px] font-bold leading-tight">
+                    Welcome to CFOFirmLab, {activated.client?.companyName || activated.invoice.companyName}!
                   </h1>
-                  <p className="mt-2 text-[15.5px] text-white/90 max-w-xl mx-auto">
-                    Your fixed monthly pod, engagement agreement, starter financial reports, and
-                    secure Document Vault are live right now.
+                  <p className="mt-2 text-[15px] text-white/90 max-w-xl mx-auto">
+                    Your fixed monthly pod, signed engagement agreement, starter financial reports,
+                    and secure Document Vault are live right now.
                   </p>
                 </div>
 
-                <div className="p-7 sm:p-8 space-y-6">
+                <div className="p-5 sm:p-8 space-y-6">
                   <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
                     <div className="rounded-[14px] bg-[#F7F7F7] border border-[#EEEEEE] p-4">
                       <div className="text-[11.5px] font-extrabold uppercase text-[#7B858A]">
-                        Invoice Number
+                        Invoice &amp; Reference
                       </div>
-                      <div className="mt-1 font-mono text-[16px] font-bold text-[#101E32]">
+                      <div className="mt-1 font-mono text-[15px] font-bold text-[#101E32] break-all">
                         {activated.invoice.id}
                       </div>
                       <div className="text-[12.5px] font-bold text-[#15803D] mt-0.5">
-                        Paid · {formatCurrency(activated.invoice.amount)}
+                        PAID · {formatCurrency(activated.invoice.amount, false, activated.invoice.currency || currency)}
                       </div>
                     </div>
 
@@ -264,11 +309,11 @@ export const RetainerPage: React.FC = () => {
                       <div className="text-[11.5px] font-extrabold uppercase text-[#7B858A]">
                         Active Plan
                       </div>
-                      <div className="mt-1 font-heading text-[17px] font-bold text-[#DB261E]">
-                        {activated.client.retainer.tierName}
+                      <div className="mt-1 font-heading text-[16.5px] font-bold text-[#DB261E]">
+                        {activated.client?.retainer.tierName || activated.invoice.tierName}
                       </div>
                       <div className="text-[12.5px] text-[#4B5660] capitalize mt-0.5">
-                        {activated.client.retainer.billing} · {activated.client.retainer.closeSla} SLA
+                        {activated.invoice.paymentChannel || 'Xendit'}
                       </div>
                     </div>
 
@@ -276,22 +321,22 @@ export const RetainerPage: React.FC = () => {
                       <div className="text-[11.5px] font-extrabold uppercase text-[#7B858A]">
                         Portal Account
                       </div>
-                      <div className="mt-1 font-semibold text-[14.5px] text-[#101E32] truncate">
-                        {activated.client.email}
+                      <div className="mt-1 font-semibold text-[14px] text-[#101E32] break-all">
+                        {activated.client?.email || 'Ready'}
                       </div>
                       <div className="text-[12.5px] text-[#15803D] font-bold mt-0.5">
-                        Authenticated &amp; Ready
+                        Authenticated &amp; Provisioned
                       </div>
                     </div>
                   </div>
 
-                  <div className="flex flex-col sm:flex-row items-center justify-between gap-4 pt-3 border-t border-[#E9EBED]">
+                  <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 pt-3 border-t border-[#E9EBED]">
                     <button
                       type="button"
                       onClick={() => setReceiptOpen(true)}
                       className="btn-pill btn-header-outline w-full sm:w-auto justify-center"
                     >
-                      <Receipt className="w-4 h-4" />
+                      <Receipt className="w-4 h-4 shrink-0" />
                       View / Print Retainer Receipt
                     </button>
 
@@ -300,45 +345,91 @@ export const RetainerPage: React.FC = () => {
                       onClick={() => navigate('/portal')}
                       className="btn-pill btn-hero-primary w-full sm:w-auto justify-center py-3.5 px-7"
                     >
-                      Enter Your Client Document &amp; Report Portal
-                      <ArrowRight className="w-4 h-4" />
+                      Enter Your Client Portal
+                      <ArrowRight className="w-4 h-4 shrink-0" />
                     </button>
                   </div>
                 </div>
               </div>
             </div>
+          ) : pendingInvoice ? (
+            <div className="max-w-2xl mx-auto card-elevated p-6 sm:p-8 space-y-5">
+              <div className="inline-flex items-center gap-2 rounded-full bg-[#FEF3C7] text-[#B45309] text-[12px] font-extrabold px-3 py-1">
+                Xendit Invoice Created · Status: PENDING
+              </div>
+              <h1 className="font-heading text-[26px] font-bold text-[#101E32]">
+                Complete Your Xendit Retainer Payment
+              </h1>
+              <div className="rounded-[14px] bg-[#F7F7F7] border border-[#EEEEEE] p-4 text-[14px] space-y-1.5">
+                <div className="flex justify-between gap-2">
+                  <span className="text-[#7B858A]">External Ref:</span>
+                  <strong className="font-mono text-[#101E32] break-all">{pendingInvoice.invoice.externalId}</strong>
+                </div>
+                <div className="flex justify-between gap-2">
+                  <span className="text-[#7B858A]">Amount Due:</span>
+                  <strong className="font-mono text-[#DB261E]">
+                    {formatCurrency(pendingInvoice.invoice.amount, false, pendingInvoice.invoice.currency || currency)}
+                  </strong>
+                </div>
+                <div className="flex justify-between gap-2">
+                  <span className="text-[#7B858A]">Channel:</span>
+                  <strong className="text-[#101E32]">{pendingInvoice.invoice.paymentChannel}</strong>
+                </div>
+              </div>
+              <div className="flex flex-col sm:flex-row gap-3">
+                {pendingInvoice.mode === 'live' ? (
+                  <a
+                    href={pendingInvoice.invoiceUrl}
+                    className="btn-pill btn-hero-primary w-full sm:w-auto"
+                  >
+                    Open Xendit Hosted Checkout
+                    <ExternalLink className="w-4 h-4 shrink-0" />
+                  </a>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={completePendingSandbox}
+                    className="btn-pill btn-hero-primary w-full sm:w-auto"
+                  >
+                    Complete Sandbox Xendit Payment
+                    <ArrowRight className="w-4 h-4 shrink-0" />
+                  </button>
+                )}
+              </div>
+            </div>
           ) : (
-            /* 2-COLUMN RETAINER PAYMENT & ONBOARDING FLOW */
             <div>
-              <div className="mb-8 flex flex-col md:flex-row md:items-end justify-between gap-4">
+              <div className="mb-7 sm:mb-8 flex flex-col md:flex-row md:items-end justify-between gap-4">
                 <div>
-                  <div className="font-heading text-[14px] font-bold uppercase tracking-wider text-[#DB261E]">
-                    STAGE 3 · RETAINER PAYMENT &amp; ENGAGEMENT ONBOARDING
+                  <div className="font-heading text-[13.5px] font-bold uppercase tracking-wider text-[#DB261E]">
+                    STAGE 3 · RETAINER PAYMENT &amp; ONBOARDING
                   </div>
-                  <h1 className="font-heading text-[32px] sm:text-[38px] font-bold text-[#2E434D] leading-tight">
+                  <h1 className="font-heading text-[28px] sm:text-[38px] font-bold text-[#2E434D] leading-tight">
                     Activate Your <span className="text-[#DB261E]">Fixed Monthly Advisory Pod</span>
                   </h1>
-                  <p className="mt-2 text-[16px] text-[#4B5660]">
-                    Configure your tier, e-sign your fixed-fee engagement letter, and unlock your
-                    Client Document &amp; Report Portal instantly.
+                  <p className="mt-2 text-[15px] sm:text-[16px] text-[#4B5660]">
+                    Configure your tier, e-sign your fixed-fee engagement letter, and settle via
+                    Xendit Virtual Account, QRIS, E-Wallet, or Corporate Card.
                   </p>
                 </div>
 
                 {bookingId && (
-                  <div className="inline-flex items-center gap-2 rounded-full bg-[#DCFCE7] border border-[#BBF7D0] px-4 py-2 text-[13px] font-bold text-[#15803D] self-start">
-                    <CheckCircle2 className="w-4 h-4" />
-                    Pre-filled from your Discovery Call booking
+                  <div className="inline-flex items-center gap-2 rounded-full bg-[#DCFCE7] border border-[#BBF7D0] px-4 py-2 text-[12.5px] font-bold text-[#15803D] self-start">
+                    <CheckCircle2 className="w-4 h-4 shrink-0" />
+                    Pre-filled from your Discovery Call
                   </div>
                 )}
               </div>
 
-              <form onSubmit={handleSubmit} className="grid grid-cols-1 lg:grid-cols-12 gap-7 items-start">
-                {/* LEFT COLUMN: Configuration, Account, E-Signature & Payment */}
+              <form
+                onSubmit={(e) => handleCheckout(e, true)}
+                className="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-7 items-start"
+              >
                 <div className="lg:col-span-8 space-y-6">
                   {/* 1. Tier & Billing Selector */}
-                  <div className="card-elevated p-6 sm:p-7">
+                  <div className="card-elevated p-5 sm:p-7">
                     <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-5">
-                      <h2 className="font-heading text-[21px] font-bold text-[#2E434D]">
+                      <h2 className="font-heading text-[20px] sm:text-[21px] font-bold text-[#2E434D]">
                         1. Choose Fixed Service Tier &amp; Billing
                       </h2>
 
@@ -365,21 +456,14 @@ export const RetainerPage: React.FC = () => {
                         >
                           Quarterly
                           <span className="rounded-full bg-[#DB261E] text-white text-[10.5px] px-2 py-0.5">
-                            -10%
+                            Save {discountPct}%
                           </span>
                         </button>
                       </div>
                     </div>
 
                     <div className="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
-                      {(tiers.length
-                        ? tiers
-                        : ([
-                            { slug: 'core', name: 'Bookkeeping Core', monthlyPrice: 9500000, quarterlyMonthlyPrice: 8550000, closeSla: 'Day 10' },
-                            { slug: 'growth', name: 'Growth Bookkeeping + Tax', monthlyPrice: 22500000, quarterlyMonthlyPrice: 20250000, closeSla: 'Day 5' },
-                            { slug: 'cfo', name: 'Fractional CFO Advisory', monthlyPrice: 48000000, quarterlyMonthlyPrice: 43200000, closeSla: 'Day 5' },
-                          ] as ServiceTier[])
-                      ).map((t) => {
+                      {siteConfig.tiers.map((t) => {
                         const active = selectedTier === t.slug;
                         const rate =
                           billing === 'quarterly' ? t.quarterlyMonthlyPrice : t.monthlyPrice;
@@ -404,11 +488,11 @@ export const RetainerPage: React.FC = () => {
                                 </span>
                               )}
                             </div>
-                            <div className="mt-1.5 font-heading text-[17px] font-bold text-[#2E434D] leading-snug">
+                            <div className="mt-1.5 font-heading text-[16.5px] font-bold text-[#2E434D] leading-snug">
                               {t.name}
                             </div>
-                            <div className="mt-2 font-hero text-[18px] font-extrabold text-[#101E32]">
-                              {formatCurrency(rate)}
+                            <div className="mt-2 font-hero text-[17px] sm:text-[18px] font-extrabold text-[#101E32] break-words">
+                              {formatCurrency(rate, false, currency)}
                               <span className="text-[12px] font-semibold text-[#7B858A]">/mo</span>
                             </div>
                           </button>
@@ -416,13 +500,12 @@ export const RetainerPage: React.FC = () => {
                       })}
                     </div>
 
-                    {/* Optional Fixed-Fee Add-Ons */}
                     <div className="mt-6 pt-5 border-t border-[#F1F3F5]">
                       <div className="text-[13.5px] font-bold text-[#2E434D] mb-3">
                         Optional Fixed-Fee Add-Ons
                       </div>
                       <div className="space-y-2.5">
-                        {addonsCatalog.map((addon) => {
+                        {siteConfig.addons.map((addon) => {
                           const checked = selectedAddons.includes(addon.id);
                           return (
                             <label
@@ -441,7 +524,7 @@ export const RetainerPage: React.FC = () => {
                               />
                               <div className="flex-1 min-w-0">
                                 <div className="flex flex-wrap items-center justify-between gap-2">
-                                  <span className="font-heading text-[15.5px] font-bold text-[#2E434D]">
+                                  <span className="font-heading text-[15px] font-bold text-[#2E434D]">
                                     {addon.name}
                                   </span>
                                   <span className="text-[13px] font-extrabold text-[#DB261E]">
@@ -459,9 +542,9 @@ export const RetainerPage: React.FC = () => {
                     </div>
                   </div>
 
-                  {/* 2. Company & Portal Account Details */}
-                  <div className="card-elevated p-6 sm:p-7">
-                    <h2 className="font-heading text-[21px] font-bold text-[#2E434D] mb-1">
+                  {/* 2. Company & Portal Account */}
+                  <div className="card-elevated p-5 sm:p-7">
+                    <h2 className="font-heading text-[20px] sm:text-[21px] font-bold text-[#2E434D] mb-1">
                       2. Company &amp; Client Portal Account
                     </h2>
                     <p className="text-[13.5px] text-[#7B858A] mb-5">
@@ -494,7 +577,7 @@ export const RetainerPage: React.FC = () => {
                         <input
                           type="email"
                           required
-                          placeholder="alex@beaconlabs.io"
+                          placeholder="alex@beaconlabs.id"
                           value={email}
                           onChange={(e) => setEmail(e.target.value)}
                           className="w-full rounded-[12px] border border-[#E9EBED] bg-white px-3.5 py-2.5 text-[14.5px] text-[#101E32] focus:outline-none focus:border-[#DB261E]"
@@ -508,12 +591,9 @@ export const RetainerPage: React.FC = () => {
                         <input
                           type="text"
                           required
-                          placeholder="Beacon Labs LLC"
+                          placeholder="PT Beacon Labs Indonesia"
                           value={companyName}
-                          onChange={(e) => {
-                            setCompanyName(e.target.value);
-                            if (!achHolder) setAchHolder(e.target.value);
-                          }}
+                          onChange={(e) => setCompanyName(e.target.value)}
                           className="w-full rounded-[12px] border border-[#E9EBED] bg-white px-3.5 py-2.5 text-[14.5px] text-[#101E32] focus:outline-none focus:border-[#DB261E]"
                         />
                       </div>
@@ -564,13 +644,13 @@ export const RetainerPage: React.FC = () => {
                   </div>
 
                   {/* 3. Digital Engagement Agreement & E-Signature */}
-                  <div className="card-elevated p-6 sm:p-7">
+                  <div className="card-elevated p-5 sm:p-7">
                     <div className="flex items-center gap-2.5 mb-4">
-                      <span className="w-9 h-9 rounded-[10px] blush-icon-tile text-[#DB261E] inline-flex items-center justify-center">
+                      <span className="w-9 h-9 rounded-[10px] blush-icon-tile text-[#DB261E] inline-flex items-center justify-center shrink-0">
                         <FileSignature className="w-5 h-5" />
                       </span>
                       <div>
-                        <h2 className="font-heading text-[21px] font-bold text-[#2E434D] leading-tight">
+                        <h2 className="font-heading text-[20px] sm:text-[21px] font-bold text-[#2E434D] leading-tight">
                           3. Fixed-Fee Engagement Letter &amp; E-Signature
                         </h2>
                         <p className="text-[13px] text-[#7B858A]">
@@ -581,31 +661,30 @@ export const RetainerPage: React.FC = () => {
 
                     <div className="h-[155px] overflow-y-auto rounded-[14px] bg-[#F7F7F7] border border-[#E9EBED] p-4 text-[13.5px] leading-relaxed text-[#4B5660] space-y-2.5">
                       <p className="font-bold text-[#101E32]">
-                        CFOFirmLab Advisory LLC — Fixed-Fee Retainer Engagement Summary
+                        CFOFirmLab Advisory LLC · Fixed-Fee Retainer Engagement Summary
                       </p>
                       <p>
                         <strong>1. Scope &amp; Close SLA:</strong> CFOFirmLab will deliver all
                         included accounting, tax, and/or Fractional CFO services under the{' '}
-                        <strong>{tierObj.name}</strong> tier for{' '}
+                        <strong>{tierObj?.name}</strong> tier for{' '}
                         <strong>{companyName || 'Client'}</strong> with a guaranteed{' '}
-                        <strong>{tierObj.closeSla || 'Day 5'}</strong> monthly close SLA once
+                        <strong>{tierObj?.closeSla || 'Day 5'}</strong> monthly close SLA once
                         account feeds and onboarding documents are provided.
                       </p>
                       <p>
                         <strong>2. Fixed Monthly Fee Guarantee:</strong> Fees are fixed at{' '}
-                        <strong>{formatCurrency(effectiveMonthly)}/month</strong> ({billing} billing)
-                        plus selected optional fixed-fee add-ons. Routine advisor calls, emails, and
-                        portal questions are never billed hourly.
+                        <strong>{formatCurrency(effectiveMonthly, false, currency)}/month</strong>{' '}
+                        ({billing} billing) plus selected optional add-ons. Routine advisor calls,
+                        emails, and portal questions are never billed hourly.
                       </p>
                       <p>
                         <strong>3. Confidentiality &amp; Data Ownership:</strong> All financial data
-                        and uploaded documents are governed by AICPA confidentiality standards and
-                        IRC Section 7216. Client retains 100% ownership of QuickBooks/Xero ledgers
-                        and all vault files.
+                        and uploaded documents are governed by strict CPA confidentiality standards.
+                        Client retains 100% ownership of accounting ledgers and all vault files.
                       </p>
                       <p>
                         <strong>4. Flexible 30-Day Terms:</strong> No annual lock-in. Client may
-                        upgrade, downgrade, or terminate with 30 days written notice directly inside
+                        upgrade, downgrade, or cancel with 30 days written notice directly inside
                         the Client Portal.
                       </p>
                     </div>
@@ -619,7 +698,7 @@ export const RetainerPage: React.FC = () => {
                       />
                       <span className="text-[14px] font-semibold text-[#2E434D]">
                         I agree to the CFOFirmLab Fixed-Fee Engagement Letter and authorize the
-                        retainer billing schedule shown on the right. *
+                        retainer billing schedule shown in the summary. *
                       </span>
                     </label>
 
@@ -642,7 +721,7 @@ export const RetainerPage: React.FC = () => {
                         <div className="text-[11px] font-bold uppercase tracking-wider text-[#7B858A]">
                           Live Digital Signature Preview
                         </div>
-                        <div className="mt-1 font-serif italic text-[22px] text-[#101E32] min-h-[30px]">
+                        <div className="mt-1 font-serif italic text-[20px] sm:text-[22px] text-[#101E32] min-h-[30px] break-words">
                           {signatureName || 'Your Signature Here'}
                         </div>
                         <div className="text-[11.5px] text-[#7B858A]">
@@ -652,226 +731,103 @@ export const RetainerPage: React.FC = () => {
                     </div>
                   </div>
 
-                  {/* 4. Retainer Payment Checkout */}
-                  <div className="card-elevated p-6 sm:p-7">
-                    <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
-                      <h2 className="font-heading text-[21px] font-bold text-[#2E434D]">
-                        4. Retainer Payment Method
+                  {/* 4. Xendit Hosted Checkout Channel Selection */}
+                  <div className="card-elevated p-5 sm:p-7">
+                    <div className="flex flex-wrap items-center justify-between gap-2.5 mb-4">
+                      <h2 className="font-heading text-[20px] sm:text-[21px] font-bold text-[#2E434D]">
+                        4. Xendit Retainer Payment
                       </h2>
-                      <span className="inline-flex items-center gap-1.5 rounded-full bg-[#FFF0F2] border border-[#FFE3E6] px-3 py-1 text-[12px] font-bold text-[#DB261E]">
-                        <Sparkles className="w-3.5 h-3.5" />
-                        Sandbox Retainer Checkout — No Real Charge · Instant Portal Activation
+                      <span className="inline-flex items-center gap-1.5 rounded-full bg-[#FFF0F2] border border-[#FFE3E6] px-3 py-1 text-[11.5px] font-bold text-[#DB261E]">
+                        <Sparkles className="w-3.5 h-3.5 shrink-0" />
+                        Powered by Xendit Invoices v2 (Sandbox Ready)
                       </span>
                     </div>
 
-                    {/* ACH vs Card Tabs */}
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 mb-5">
-                      <button
-                        type="button"
-                        onClick={() => setPaymentMethod('ach')}
-                        className={`p-3.5 rounded-[14px] border-2 text-left flex items-center gap-3 cursor-pointer transition-all ${
-                          paymentMethod === 'ach'
-                            ? 'border-[#DB261E] bg-[#FFF0F2]/50'
-                            : 'border-[#E9EBED] bg-white hover:border-[#DB261E]/40'
-                        }`}
-                      >
-                        <Building className="w-5 h-5 text-[#DB261E] shrink-0" />
-                        <div>
-                          <div className="font-heading text-[15.5px] font-bold text-[#2E434D]">
-                            ACH Bank Transfer
-                          </div>
-                          <div className="text-[12px] font-bold text-[#15803D]">
-                            0% Processing Fee — Recommended
-                          </div>
-                        </div>
-                      </button>
-
-                      <button
-                        type="button"
-                        onClick={() => setPaymentMethod('card')}
-                        className={`p-3.5 rounded-[14px] border-2 text-left flex items-center gap-3 cursor-pointer transition-all ${
-                          paymentMethod === 'card'
-                            ? 'border-[#DB261E] bg-[#FFF0F2]/50'
-                            : 'border-[#E9EBED] bg-white hover:border-[#DB261E]/40'
-                        }`}
-                      >
-                        <CreditCard className="w-5 h-5 text-[#2E434D] shrink-0" />
-                        <div>
-                          <div className="font-heading text-[15.5px] font-bold text-[#2E434D]">
-                            Corporate / Credit Card
-                          </div>
-                          <div className="text-[12px] text-[#7B858A]">
-                            Visa, Mastercard, Amex, Ramp, Brex
-                          </div>
-                        </div>
-                      </button>
+                      {XENDIT_CHANNELS.map((ch) => {
+                        const Icon = ch.icon;
+                        const active = paymentChannel === ch.id;
+                        return (
+                          <button
+                            key={ch.id}
+                            type="button"
+                            onClick={() => setPaymentChannel(ch.id)}
+                            className={`p-3.5 rounded-[14px] border-2 text-left flex items-start gap-3 cursor-pointer transition-all ${
+                              active
+                                ? 'border-[#DB261E] bg-[#FFF0F2]/50'
+                                : 'border-[#E9EBED] bg-white hover:border-[#DB261E]/40'
+                            }`}
+                          >
+                            <Icon className="w-5 h-5 text-[#DB261E] shrink-0 mt-0.5" />
+                            <div className="min-w-0">
+                              <div className="font-heading text-[15px] font-bold text-[#2E434D] leading-snug">
+                                {ch.label}
+                              </div>
+                              <div className="text-[12px] text-[#4B5660] mt-0.5">{ch.sub}</div>
+                            </div>
+                          </button>
+                        );
+                      })}
                     </div>
-
-                    <div className="flex justify-end mb-3">
-                      <button
-                        type="button"
-                        onClick={fillSandboxPayment}
-                        className="text-[12.5px] font-bold text-[#DB261E] hover:underline cursor-pointer"
-                      >
-                        Auto-fill sandbox {paymentMethod === 'ach' ? 'ACH' : 'Card'} test details
-                      </button>
-                    </div>
-
-                    {paymentMethod === 'ach' ? (
-                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                        <div>
-                          <label className="block text-[13px] font-bold text-[#2E434D] mb-1.5">
-                            ABA Routing Number (9 digits) *
-                          </label>
-                          <input
-                            type="text"
-                            required
-                            placeholder="021000021"
-                            value={achRouting}
-                            onChange={(e) => setAchRouting(e.target.value)}
-                            className="w-full rounded-[12px] border border-[#E9EBED] bg-white px-3.5 py-2.5 text-[14.5px] font-mono text-[#101E32] focus:outline-none focus:border-[#DB261E]"
-                          />
-                        </div>
-                        <div>
-                          <label className="block text-[13px] font-bold text-[#2E434D] mb-1.5">
-                            Business Checking Account # *
-                          </label>
-                          <input
-                            type="text"
-                            required
-                            placeholder="4821009384"
-                            value={achAccount}
-                            onChange={(e) => setAchAccount(e.target.value)}
-                            className="w-full rounded-[12px] border border-[#E9EBED] bg-white px-3.5 py-2.5 text-[14.5px] font-mono text-[#101E32] focus:outline-none focus:border-[#DB261E]"
-                          />
-                        </div>
-                        <div className="sm:col-span-2">
-                          <label className="block text-[13px] font-bold text-[#2E434D] mb-1.5">
-                            Account Holder Name *
-                          </label>
-                          <input
-                            type="text"
-                            required
-                            placeholder="Beacon Labs LLC"
-                            value={achHolder}
-                            onChange={(e) => setAchHolder(e.target.value)}
-                            className="w-full rounded-[12px] border border-[#E9EBED] bg-white px-3.5 py-2.5 text-[14.5px] text-[#101E32] focus:outline-none focus:border-[#DB261E]"
-                          />
-                        </div>
-                      </div>
-                    ) : (
-                      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-                        <div className="sm:col-span-3">
-                          <label className="block text-[13px] font-bold text-[#2E434D] mb-1.5">
-                            Corporate Card Number *
-                          </label>
-                          <input
-                            type="text"
-                            required
-                            placeholder="4242 4242 4242 4242"
-                            value={cardNumber}
-                            onChange={(e) => setCardNumber(e.target.value)}
-                            className="w-full rounded-[12px] border border-[#E9EBED] bg-white px-3.5 py-2.5 text-[14.5px] font-mono text-[#101E32] focus:outline-none focus:border-[#DB261E]"
-                          />
-                        </div>
-                        <div>
-                          <label className="block text-[13px] font-bold text-[#2E434D] mb-1.5">
-                            Expiry (MM/YY) *
-                          </label>
-                          <input
-                            type="text"
-                            required
-                            placeholder="09/29"
-                            value={cardExpiry}
-                            onChange={(e) => setCardExpiry(e.target.value)}
-                            className="w-full rounded-[12px] border border-[#E9EBED] bg-white px-3.5 py-2.5 text-[14.5px] font-mono text-[#101E32] focus:outline-none focus:border-[#DB261E]"
-                          />
-                        </div>
-                        <div>
-                          <label className="block text-[13px] font-bold text-[#2E434D] mb-1.5">
-                            CVC *
-                          </label>
-                          <input
-                            type="text"
-                            required
-                            placeholder="424"
-                            value={cardCvc}
-                            onChange={(e) => setCardCvc(e.target.value)}
-                            className="w-full rounded-[12px] border border-[#E9EBED] bg-white px-3.5 py-2.5 text-[14.5px] font-mono text-[#101E32] focus:outline-none focus:border-[#DB261E]"
-                          />
-                        </div>
-                        <div>
-                          <label className="block text-[13px] font-bold text-[#2E434D] mb-1.5">
-                            Billing ZIP *
-                          </label>
-                          <input
-                            type="text"
-                            required
-                            placeholder="10001"
-                            value={billingZip}
-                            onChange={(e) => setBillingZip(e.target.value)}
-                            className="w-full rounded-[12px] border border-[#E9EBED] bg-white px-3.5 py-2.5 text-[14.5px] font-mono text-[#101E32] focus:outline-none focus:border-[#DB261E]"
-                          />
-                        </div>
-                      </div>
-                    )}
 
                     {error && (
-                      <div className="mt-5 rounded-[12px] bg-[#FFF0F2] border border-[#DB261E]/40 p-3.5 flex items-center gap-2.5 text-[14px] font-semibold text-[#DB261E]">
+                      <div className="mb-5 rounded-[12px] bg-[#FFF0F2] border border-[#DB261E]/40 p-3.5 flex items-center gap-2.5 text-[14px] font-semibold text-[#DB261E]">
                         <AlertCircle className="w-4 h-4 shrink-0" />
                         {error}
                       </div>
                     )}
 
-                    <div className="mt-6 pt-5 border-t border-[#F1F3F5] flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                    <div className="pt-5 border-t border-[#F1F3F5] flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                       <div className="flex items-center gap-2 text-[13px] text-[#7B858A]">
-                        <Lock className="w-4 h-4 text-[#15803D]" />
-                        256-bit encrypted checkout · Instant Portal activation
+                        <Lock className="w-4 h-4 text-[#15803D] shrink-0" />
+                        Encrypted Xendit invoice · Instant Portal activation
                       </div>
                       <button
                         type="submit"
                         disabled={submitting}
-                        className="btn-pill btn-hero-primary py-3.5 px-7 disabled:opacity-60"
+                        className="btn-pill btn-hero-primary w-full sm:w-auto py-3.5 px-6 disabled:opacity-60"
                       >
                         {submitting
-                          ? 'Provisioning Portal…'
-                          : `Activate Retainer & Launch Portal (${formatCurrency(dueToday)})`}
-                        <ArrowRight className="w-4 h-4" />
+                          ? 'Creating Xendit Invoice...'
+                          : `Pay & Activate (${formatCurrency(dueToday, false, currency)})`}
+                        <ArrowRight className="w-4 h-4 shrink-0" />
                       </button>
                     </div>
                   </div>
                 </div>
 
-                {/* RIGHT COLUMN: Sticky Order & Billing Breakdown */}
+                {/* RIGHT COLUMN: Sticky Order Breakdown */}
                 <aside className="lg:col-span-4 lg:sticky lg:top-[100px] space-y-5">
-                  <div className="card-elevated p-6">
+                  <div className="card-elevated p-5 sm:p-6">
                     <div className="text-[12px] font-extrabold uppercase tracking-wider text-[#DB261E] mb-1">
                       Retainer Summary
                     </div>
-                    <h3 className="font-heading text-[22px] font-bold text-[#2E434D]">
-                      {tierObj.name}
+                    <h3 className="font-heading text-[21px] sm:text-[22px] font-bold text-[#2E434D]">
+                      {tierObj?.name}
                     </h3>
                     <div className="text-[13.5px] text-[#7B858A] capitalize">
                       {billing === 'quarterly'
-                        ? 'Quarterly Billing (3 Months · Save 10%)'
+                        ? `Quarterly Billing (3 Months · Save ${discountPct}%)`
                         : 'Monthly Fixed Retainer'}{' '}
-                      · {tierObj.closeSla} Close SLA
+                      · {tierObj?.closeSla} Close SLA
                     </div>
 
-                    <div className="mt-5 pt-4 border-t border-[#E9EBED] space-y-3 text-[14.5px]">
-                      <div className="flex justify-between text-[#4B5660]">
+                    <div className="mt-5 pt-4 border-t border-[#E9EBED] space-y-3 text-[14px]">
+                      <div className="flex justify-between gap-2 text-[#4B5660]">
                         <span>
-                          Base Tier ({formatCurrency(baseMonthly)}/mo × {monthsInCycle})
+                          Base Tier ({formatCurrency(baseMonthly, false, currency)}/mo × {monthsInCycle})
                         </span>
-                        <span className="font-semibold text-[#101E32]">
-                          {formatCurrency(tierSubtotalBeforeDiscount)}
+                        <span className="font-semibold text-[#101E32] shrink-0">
+                          {formatCurrency(tierSubtotalBeforeDiscount, false, currency)}
                         </span>
                       </div>
 
                       {quarterlyDiscount > 0 && (
-                        <div className="flex justify-between text-[#15803D] font-semibold">
-                          <span>Quarterly 10% Savings</span>
-                          <span>-{formatCurrency(quarterlyDiscount)}</span>
+                        <div className="flex justify-between gap-2 text-[#15803D] font-semibold">
+                          <span>Quarterly {discountPct}% Savings</span>
+                          <span className="shrink-0">
+                            {formatCurrency(-quarterlyDiscount, false, currency)}
+                          </span>
                         </div>
                       )}
 
@@ -884,7 +840,7 @@ export const RetainerPage: React.FC = () => {
                           <div key={addon.id} className="flex justify-between text-[#4B5660] gap-2">
                             <span className="truncate">{addon.name}</span>
                             <span className="font-semibold text-[#101E32] shrink-0">
-                              +{formatCurrency(amount)}
+                              +{formatCurrency(amount, false, currency)}
                             </span>
                           </div>
                         );
@@ -896,31 +852,30 @@ export const RetainerPage: React.FC = () => {
                         <span className="font-heading text-[18px] font-bold text-[#2E434D]">
                           Due Today
                         </span>
-                        <span className="font-hero text-[24px] font-extrabold text-[#DB261E]">
-                          {formatCurrency(dueToday)}
+                        <span className="font-hero text-[22px] sm:text-[24px] font-extrabold text-[#DB261E] break-words">
+                          {formatCurrency(dueToday, false, currency)}
                         </span>
                       </div>
                       <div className="mt-2 rounded-[12px] bg-[#F7F7F7] border border-[#EEEEEE] p-3 text-[13px] text-[#4B5660] space-y-1">
-                        <div className="flex justify-between">
+                        <div className="flex justify-between gap-2">
                           <span>Recurring Schedule:</span>
-                          <strong className="text-[#101E32]">
-                            {formatCurrency(recurringCycleTotal)} /{' '}
+                          <strong className="text-[#101E32] text-right">
+                            {formatCurrency(recurringCycleTotal, false, currency)} /{' '}
                             {billing === 'quarterly' ? 'quarter' : 'month'}
                           </strong>
                         </div>
-                        <div className="flex justify-between">
+                        <div className="flex justify-between gap-2">
                           <span>Next Billing Date:</span>
                           <strong className="text-[#101E32]">{nextBillingDate}</strong>
                         </div>
                       </div>
                     </div>
 
-                    {/* 3 Trust Guarantees */}
                     <div className="mt-5 pt-4 border-t border-[#F1F3F5] space-y-2.5 text-[13.5px] text-[#2E434D]">
                       <div className="flex items-center gap-2.5">
                         <ShieldCheck className="w-4 h-4 text-[#DB261E] shrink-0" />
                         <span>
-                          <strong>Fixed fee guarantee</strong> — zero hourly surprises
+                          <strong>Fixed fee guarantee</strong> with zero hourly surprises
                         </span>
                       </div>
                       <div className="flex items-center gap-2.5">
@@ -932,7 +887,7 @@ export const RetainerPage: React.FC = () => {
                       <div className="flex items-center gap-2.5">
                         <Sparkles className="w-4 h-4 text-[#DB261E] shrink-0" />
                         <span>
-                          <strong>Instant Client Portal</strong> provisioning on checkout
+                          <strong>Instant Client Portal</strong> provisioning on payment
                         </span>
                       </div>
                     </div>
@@ -954,17 +909,16 @@ export const RetainerPage: React.FC = () => {
         </div>
       </main>
 
-      <SiteFooter topSurface="light" />
+      <SiteFooter topSurface="light" siteConfig={siteConfig} />
 
       {activated && receiptOpen && (
         <InvoiceReceiptModal
           invoice={activated.invoice}
-          companyName={activated.client.companyName}
-          clientEmail={activated.client.email}
+          companyName={activated.client?.companyName || activated.invoice.companyName || 'Client'}
+          clientEmail={activated.client?.email || ''}
           onClose={() => setReceiptOpen(false)}
         />
       )}
     </div>
   );
 };
-

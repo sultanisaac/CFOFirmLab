@@ -3,7 +3,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import express from 'express';
 import app from './app.mjs';
-import { getDb, getStorageMode } from './db.mjs';
+import { ensureSeeded, getFileStorageMode, getStorageMode } from './db.mjs';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -23,10 +23,10 @@ if (fs.existsSync(path.join(DIST_DIR, 'index.html'))) {
   });
 }
 
-await getDb();
+await ensureSeeded();
 
 app.listen(PORT, () => {
   console.log(
-    `CFOFirmLab API listening on http://localhost:${PORT} (storage: ${getStorageMode()}, currency: IDR)`
+    `CFOFirmLab API listening on http://localhost:${PORT} (storage: ${getStorageMode()}, files: ${getFileStorageMode()}, currency: IDR)`
   );
 });

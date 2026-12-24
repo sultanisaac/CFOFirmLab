@@ -23,7 +23,7 @@ export const CloseTaxTab: React.FC<CloseTaxTabProps> = ({
     if (status === 'Completed' || status === 'Verified' || status === 'Filed') {
       return 'bg-[#DCFCE7] text-[#15803D]';
     }
-    if (status === 'In Progress' || status === 'Under Review' || status === 'Prepared') {
+    if (status === 'In Progress' || status === 'Under Review' || status === 'Prepared' || status === 'In Prep') {
       return 'bg-[#FEF3C7] text-[#B45309]';
     }
     if (status === 'Scheduled' || status === 'On Track') {

@@ -2,10 +2,10 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { Redis } from '@upstash/redis';
+import { del as blobDel, put as blobPut } from '@vercel/blob';
 import {
-  buildDemoSeedDatabase,
-  createSeedAdminAccount,
-  ensureSeededFiles,
+  buildSeedDatasets,
+  createSeedAdminAccounts,
   getSeededFileMap,
 } from './seed.mjs';
 
@@ -13,35 +13,60 @@ const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 const ROOT_DIR = path.resolve(__dirname, '..');
 
-// Auto-load local .env.local / .env when present (Node 20.12+ / 24 native)
-for (const envName of ['.env.local', '.env']) {
-  const envPath = path.join(ROOT_DIR, envName);
-  if (fs.existsSync(envPath) && typeof process.loadEnvFile === 'function') {
-    try {
-      process.loadEnvFile(envPath);
-    } catch {
-      // Ignore malformed optional local env file
+// Auto-load local .env.local / .env when present (Node 20.12+ / 24)
+if (process.env.CFOFIRMLAB_USE_LOCAL_KV !== '1') {
+  for (const envName of ['.env.local', '.env']) {
+    const envPath = path.join(ROOT_DIR, envName);
+    if (fs.existsSync(envPath) && typeof process.loadEnvFile === 'function') {
+      try {
+        process.loadEnvFile(envPath);
+      } catch {
+        // Ignore optional local env error
+      }
     }
   }
 }
 
-export const DATA_DIR = path.join(__dirname, 'data');
-export const DB_PATH = path.join(DATA_DIR, 'db.json');
+export const LOCAL_KV_DIR = path.join(__dirname, 'data', 'kv');
 export const UPLOADS_DIR = path.join(__dirname, 'uploads');
 
-const REDIS_DB_KEY = 'cfofirmlab:db:v1';
-const REDIS_FILE_PREFIX = 'cfofirmlab:file:';
+// Clean Namespaced Upstash Redis Keys
+export const KEYS = {
+  SITE_CONFIG: 'cfofirmlab:site_config',
+  ADMINS: 'cfofirmlab:admins',
+  BOOKINGS: 'cfofirmlab:bookings',
+  CLIENTS: 'cfofirmlab:clients',
+  INVOICES: 'cfofirmlab:invoices',
+  ACTIVITY: 'cfofirmlab:activity',
+  SEEDED: 'cfofirmlab:seeded:v2',
+  session: (token) => `cfofirmlab:session:${token}`,
+  file: (docId) => `cfofirmlab:file:${docId}`,
+  clientReports: (id) => `cfofirmlab:client:${id}:reports`,
+  clientDocs: (id) => `cfofirmlab:client:${id}:docs`,
+  clientRequests: (id) => `cfofirmlab:client:${id}:requests`,
+  clientClose: (id) => `cfofirmlab:client:${id}:close`,
+  clientTax: (id) => `cfofirmlab:client:${id}:tax`,
+  clientMessages: (id) => `cfofirmlab:client:${id}:messages`,
+};
+
+const SESSION_TTL_SECONDS = 604800; // 7 days
+const MAX_REDIS_FILE_BYTES = 3 * 1024 * 1024; // 3 MB cap when falling back to Redis base64
 
 let redisClient = null;
-let memoryFallbackDb = null;
+const memoryFallbackKv = new Map();
 const memoryFallbackFiles = new Map();
 
+function cleanEnv(val) {
+  return String(val || '')
+    .trim()
+    .replace(/^["']|["']$/g, '');
+}
+
 function getRedisCredentials() {
-  const url = process.env.UPSTASH_REDIS_REST_URL || process.env.KV_REST_API_URL || '';
-  const token = process.env.UPSTASH_REDIS_REST_TOKEN || process.env.KV_REST_API_TOKEN || '';
-  if (url && token) {
-    return { url, token };
-  }
+  if (process.env.CFOFIRMLAB_USE_LOCAL_KV === '1') return null;
+  const url = cleanEnv(process.env.UPSTASH_REDIS_REST_URL || process.env.KV_REST_API_URL);
+  const token = cleanEnv(process.env.UPSTASH_REDIS_REST_TOKEN || process.env.KV_REST_API_TOKEN);
+  if (url && token) return { url, token };
   return null;
 }
 
@@ -56,185 +81,459 @@ function getRedisClient() {
 export function getStorageMode() {
   if (getRedisCredentials()) return 'upstash-redis';
   if (process.env.VERCEL) return 'memory-ephemeral';
-  return 'local-json';
+  return 'local-kv';
 }
 
-function ensureSchemaUpgrades(db) {
-  let dirty = false;
-  if (!Array.isArray(db.admins) || db.admins.length === 0) {
-    db.admins = [createSeedAdminAccount()];
-    dirty = true;
-  }
-  if (!Array.isArray(db.adminSessions)) {
-    db.adminSessions = [];
-    dirty = true;
-  }
-  if (!Array.isArray(db.activities)) {
-    db.activities = [];
-    dirty = true;
-  }
-  if (Array.isArray(db.bookings)) {
-    for (const b of db.bookings) {
-      if (!b.status) {
-        b.status = b.convertedClientId ? 'Converted to Retainer' : 'Scheduled';
-        dirty = true;
-      }
-      if (typeof b.advisorNotes !== 'string') {
-        b.advisorNotes = '';
-        dirty = true;
-      }
-    }
-  }
-  return { db, dirty };
+export function getFileStorageMode() {
+  if (cleanEnv(process.env.BLOB_READ_WRITE_TOKEN)) return 'vercel-blob';
+  if (getRedisCredentials()) return 'upstash-redis-base64';
+  if (process.env.VERCEL) return 'memory-ephemeral';
+  return 'local-disk';
 }
 
-function writeLocalAtomic(data) {
-  fs.mkdirSync(DATA_DIR, { recursive: true });
-  const tempPath = `${DB_PATH}.${process.pid}.${Date.now()}.tmp`;
-  fs.writeFileSync(tempPath, JSON.stringify(data, null, 2), 'utf8');
-  fs.renameSync(tempPath, DB_PATH);
+function localKeyPath(key) {
+  const safe = key.replace(/[^a-zA-Z0-9._-]/g, '__');
+  return path.join(LOCAL_KV_DIR, `${safe}.json`);
 }
 
-export async function getDb() {
-  const redis = getRedisClient();
-
-  if (redis) {
-    let existing = await redis.get(REDIS_DB_KEY);
-    if (typeof existing === 'string') {
-      existing = JSON.parse(existing);
-    }
-    if (!existing) {
-      const seeded = buildDemoSeedDatabase(null);
-      await redis.set(REDIS_DB_KEY, seeded);
-      return seeded;
-    }
-    const { db, dirty } = ensureSchemaUpgrades(existing);
-    if (dirty) {
-      await redis.set(REDIS_DB_KEY, db);
-    }
-    return db;
-  }
-
-  // Vercel without Upstash env vars yet: safe read-only in-memory fallback
-  if (process.env.VERCEL) {
-    if (!memoryFallbackDb) {
-      memoryFallbackDb = buildDemoSeedDatabase(null);
-    }
-    return memoryFallbackDb;
-  }
-
-  // Local development / self-hosted JSON file persistence
-  fs.mkdirSync(DATA_DIR, { recursive: true });
-  fs.mkdirSync(UPLOADS_DIR, { recursive: true });
-  ensureSeededFiles(UPLOADS_DIR);
-
-  if (!fs.existsSync(DB_PATH)) {
-    const initial = buildDemoSeedDatabase(UPLOADS_DIR);
-    writeLocalAtomic(initial);
-    return initial;
-  }
-
-  const raw = fs.readFileSync(DB_PATH, 'utf8');
-  const { db, dirty } = ensureSchemaUpgrades(JSON.parse(raw));
-  if (dirty) {
-    writeLocalAtomic(db);
-  }
-  return db;
-}
-
-export async function saveDb(data) {
+export async function kvGet(key) {
   const redis = getRedisClient();
   if (redis) {
-    await redis.set(REDIS_DB_KEY, data);
-    return data;
+    const val = await redis.get(key);
+    if (typeof val === 'string') {
+      try {
+        return JSON.parse(val);
+      } catch {
+        return val;
+      }
+    }
+    return val ?? null;
   }
 
   if (process.env.VERCEL) {
-    memoryFallbackDb = data;
-    return data;
+    const entry = memoryFallbackKv.get(key);
+    if (!entry) return null;
+    if (entry.expiresAt && Date.now() > entry.expiresAt) {
+      memoryFallbackKv.delete(key);
+      return null;
+    }
+    return entry.value;
   }
 
-  writeLocalAtomic(data);
-  return data;
+  const filePath = localKeyPath(key);
+  if (!fs.existsSync(filePath)) return null;
+  try {
+    const parsed = JSON.parse(fs.readFileSync(filePath, 'utf8'));
+    if (parsed && parsed.__ttlEnvelope) {
+      if (parsed.expiresAt && Date.now() > parsed.expiresAt) {
+        fs.unlinkSync(filePath);
+        return null;
+      }
+      return parsed.value;
+    }
+    return parsed;
+  } catch {
+    return null;
+  }
 }
 
-export async function saveFileBuffer(storedFilename, buffer, contentType = 'application/octet-stream') {
+export async function kvSet(key, value, ttlSeconds = null) {
   const redis = getRedisClient();
   if (redis) {
-    await redis.set(`${REDIS_FILE_PREFIX}${storedFilename}`, {
-      base64: buffer.toString('base64'),
-      contentType,
+    if (ttlSeconds && ttlSeconds > 0) {
+      await redis.set(key, value, { ex: ttlSeconds });
+    } else {
+      await redis.set(key, value);
+    }
+    return value;
+  }
+
+  if (process.env.VERCEL) {
+    memoryFallbackKv.set(key, {
+      value,
+      expiresAt: ttlSeconds ? Date.now() + ttlSeconds * 1000 : null,
     });
-    return;
+    return value;
   }
 
-  if (process.env.VERCEL) {
-    memoryFallbackFiles.set(storedFilename, { buffer, contentType });
-    return;
-  }
-
-  fs.mkdirSync(UPLOADS_DIR, { recursive: true });
-  fs.writeFileSync(path.join(UPLOADS_DIR, storedFilename), buffer);
+  fs.mkdirSync(LOCAL_KV_DIR, { recursive: true });
+  const filePath = localKeyPath(key);
+  const payload = ttlSeconds
+    ? { __ttlEnvelope: true, value, expiresAt: Date.now() + ttlSeconds * 1000 }
+    : value;
+  const tempPath = `${filePath}.${process.pid}.${Date.now()}.tmp`;
+  fs.writeFileSync(tempPath, JSON.stringify(payload, null, 2), 'utf8');
+  fs.renameSync(tempPath, filePath);
+  return value;
 }
 
-export async function readFileBuffer(storedFilename) {
+export async function kvDel(key) {
   const redis = getRedisClient();
   if (redis) {
-    let record = await redis.get(`${REDIS_FILE_PREFIX}${storedFilename}`);
-    if (typeof record === 'string') {
-      record = JSON.parse(record);
-    }
-    if (record && record.base64) {
-      return {
-        buffer: Buffer.from(record.base64, 'base64'),
-        contentType: record.contentType || 'application/octet-stream',
-      };
-    }
-    const seeded = getSeededFileMap().get(storedFilename);
-    if (seeded) return seeded;
-    return null;
-  }
-
-  if (process.env.VERCEL) {
-    const mem = memoryFallbackFiles.get(storedFilename);
-    if (mem) return mem;
-    const seeded = getSeededFileMap().get(storedFilename);
-    if (seeded) return seeded;
-    return null;
-  }
-
-  const filePath = path.join(UPLOADS_DIR, storedFilename);
-  if (fs.existsSync(filePath)) {
-    return {
-      buffer: fs.readFileSync(filePath),
-      contentType: inferContentType(storedFilename),
-    };
-  }
-  const seeded = getSeededFileMap().get(storedFilename);
-  if (seeded) return seeded;
-  return null;
-}
-
-export async function deleteFileBuffer(storedFilename) {
-  const redis = getRedisClient();
-  if (redis) {
-    await redis.del(`${REDIS_FILE_PREFIX}${storedFilename}`);
+    await redis.del(key);
     return;
   }
 
   if (process.env.VERCEL) {
-    memoryFallbackFiles.delete(storedFilename);
+    memoryFallbackKv.delete(key);
     return;
   }
 
-  const filePath = path.join(UPLOADS_DIR, storedFilename);
+  const filePath = localKeyPath(key);
   if (fs.existsSync(filePath)) {
     try {
       fs.unlinkSync(filePath);
     } catch {
-      // Ignore cleanup error
+      // ignore
     }
   }
+}
+
+let seedInitPromise = null;
+
+export async function ensureSeeded(forceReseed = false) {
+  if (!forceReseed) {
+    const already = await kvGet(KEYS.SEEDED);
+    if (already) return;
+    if (seedInitPromise) {
+      await seedInitPromise;
+      return;
+    }
+  }
+
+  const doSeed = async () => {
+    const datasets = buildSeedDatasets();
+    await Promise.all([
+      kvSet(KEYS.SITE_CONFIG, datasets.siteConfig),
+      kvSet(KEYS.ADMINS, datasets.admins),
+      kvSet(KEYS.CLIENTS, datasets.clients),
+      kvSet(KEYS.BOOKINGS, datasets.bookings),
+      kvSet(KEYS.INVOICES, datasets.invoices),
+      kvSet(KEYS.ACTIVITY, datasets.activity),
+      ...Object.entries(datasets.clientData).flatMap(([clientId, sub]) => [
+        kvSet(KEYS.clientReports(clientId), sub.reports),
+        kvSet(KEYS.clientDocs(clientId), sub.docs),
+        kvSet(KEYS.clientRequests(clientId), sub.requests),
+        kvSet(KEYS.clientClose(clientId), sub.close),
+        kvSet(KEYS.clientTax(clientId), sub.tax),
+        kvSet(KEYS.clientMessages(clientId), sub.messages),
+      ]),
+      kvSet(KEYS.SEEDED, { version: 2, seededAt: new Date().toISOString() }),
+    ]);
+  };
+
+  if (forceReseed) {
+    await doSeed();
+    return;
+  }
+
+  seedInitPromise = doSeed().finally(() => {
+    seedInitPromise = null;
+  });
+  await seedInitPromise;
+}
+
+// ---------- High-level Namespaced Accessors ----------
+
+export async function getSiteConfig() {
+  await ensureSeeded();
+  const cfg = await kvGet(KEYS.SITE_CONFIG);
+  if (cfg) return cfg;
+  const defaults = buildSeedDatasets().siteConfig;
+  await kvSet(KEYS.SITE_CONFIG, defaults);
+  return defaults;
+}
+
+export async function saveSiteConfig(cfg) {
+  return kvSet(KEYS.SITE_CONFIG, cfg);
+}
+
+export async function getAdmins() {
+  await ensureSeeded();
+  const admins = (await kvGet(KEYS.ADMINS)) || [];
+  const defaults = createSeedAdminAccounts();
+  let changed = false;
+  for (const acc of defaults) {
+    if (!admins.some((a) => a.id === acc.id || a.email === acc.email)) {
+      admins.push(acc);
+      changed = true;
+    }
+  }
+  // Ensure env override ADMIN_EMAIL / ADMIN_PASSWORD stays synchronized on Elena
+  if (process.env.ADMIN_EMAIL || process.env.ADMIN_PASSWORD) {
+    const primary = defaults[0];
+    const idx = admins.findIndex((a) => a.id === 'admin_elena_vance');
+    if (idx !== -1 && (admins[idx].email !== primary.email || process.env.ADMIN_PASSWORD)) {
+      admins[idx] = { ...admins[idx], email: primary.email, passwordHash: primary.passwordHash };
+      changed = true;
+    }
+  }
+  if (changed) {
+    await kvSet(KEYS.ADMINS, admins);
+  }
+  return admins;
+}
+
+export async function getBookings() {
+  await ensureSeeded();
+  return (await kvGet(KEYS.BOOKINGS)) || [];
+}
+
+export async function saveBookings(bookings) {
+  return kvSet(KEYS.BOOKINGS, bookings);
+}
+
+export async function getClients() {
+  await ensureSeeded();
+  return (await kvGet(KEYS.CLIENTS)) || [];
+}
+
+export async function saveClients(clients) {
+  return kvSet(KEYS.CLIENTS, clients);
+}
+
+export async function getInvoices() {
+  await ensureSeeded();
+  return (await kvGet(KEYS.INVOICES)) || [];
+}
+
+export async function saveInvoices(invoices) {
+  return kvSet(KEYS.INVOICES, invoices);
+}
+
+export async function getActivity() {
+  await ensureSeeded();
+  return (await kvGet(KEYS.ACTIVITY)) || [];
+}
+
+export async function appendActivity(type, title, detail) {
+  const list = await getActivity();
+  list.unshift({
+    id: `act_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`,
+    type,
+    title,
+    detail,
+    createdAt: new Date().toISOString(),
+  });
+  const capped = list.slice(0, 100);
+  await kvSet(KEYS.ACTIVITY, capped);
+  return capped[0];
+}
+
+export async function getClientReports(clientId) {
+  await ensureSeeded();
+  return (await kvGet(KEYS.clientReports(clientId))) || [];
+}
+export async function saveClientReports(clientId, items) {
+  return kvSet(KEYS.clientReports(clientId), items);
+}
+
+export async function getClientDocs(clientId) {
+  await ensureSeeded();
+  return (await kvGet(KEYS.clientDocs(clientId))) || [];
+}
+export async function saveClientDocs(clientId, items) {
+  return kvSet(KEYS.clientDocs(clientId), items);
+}
+
+export async function getClientRequests(clientId) {
+  await ensureSeeded();
+  return (await kvGet(KEYS.clientRequests(clientId))) || [];
+}
+export async function saveClientRequests(clientId, items) {
+  return kvSet(KEYS.clientRequests(clientId), items);
+}
+
+export async function getClientClose(clientId) {
+  await ensureSeeded();
+  return (await kvGet(KEYS.clientClose(clientId))) || [];
+}
+export async function saveClientClose(clientId, items) {
+  return kvSet(KEYS.clientClose(clientId), items);
+}
+
+export async function getClientTax(clientId) {
+  await ensureSeeded();
+  return (await kvGet(KEYS.clientTax(clientId))) || [];
+}
+export async function saveClientTax(clientId, items) {
+  return kvSet(KEYS.clientTax(clientId), items);
+}
+
+export async function getClientMessages(clientId) {
+  await ensureSeeded();
+  return (await kvGet(KEYS.clientMessages(clientId))) || [];
+}
+export async function saveClientMessages(clientId, items) {
+  return kvSet(KEYS.clientMessages(clientId), items);
+}
+
+// ---------- Redis TTL Sessions (7 days) ----------
+
+export async function setSessionRecord(token, record) {
+  await kvSet(KEYS.session(token), record, SESSION_TTL_SECONDS);
+}
+
+export async function getSessionRecord(token) {
+  if (!token) return null;
+  return kvGet(KEYS.session(token));
+}
+
+export async function deleteSessionRecord(token) {
+  if (!token) return;
+  await kvDel(KEYS.session(token));
+}
+
+// ---------- Serverless File Payload Storage (Vercel Blob -> Upstash Redis <=3MB -> Local Disk) ----------
+
+export async function saveFilePayload(docId, storedFilename, buffer, contentType = 'application/octet-stream') {
+  const blobToken = cleanEnv(process.env.BLOB_READ_WRITE_TOKEN);
+  if (blobToken) {
+    const uploaded = await blobPut(`cfofirmlab/${docId}-${storedFilename}`, buffer, {
+      access: 'public',
+      contentType,
+      token: blobToken,
+    });
+    return { storage: 'vercel-blob', blobUrl: uploaded.url };
+  }
+
+  const redis = getRedisClient();
+  if (redis) {
+    if (buffer.length > MAX_REDIS_FILE_BYTES) {
+      throw new Error(
+        'File exceeds the 3 MB serverless Redis upload limit. Add BLOB_READ_WRITE_TOKEN for larger files.'
+      );
+    }
+    await kvSet(KEYS.file(docId), {
+      base64: buffer.toString('base64'),
+      contentType,
+      storedFilename,
+    });
+    return { storage: 'upstash-redis', blobUrl: null };
+  }
+
+  if (process.env.VERCEL) {
+    if (buffer.length > MAX_REDIS_FILE_BYTES) {
+      throw new Error('File exceeds the 3 MB serverless upload limit.');
+    }
+    memoryFallbackFiles.set(docId, { buffer, contentType, storedFilename });
+    return { storage: 'memory', blobUrl: null };
+  }
+
+  fs.mkdirSync(UPLOADS_DIR, { recursive: true });
+  fs.writeFileSync(path.join(UPLOADS_DIR, storedFilename), buffer);
+  return { storage: 'local-disk', blobUrl: null };
+}
+
+export async function readFilePayload(doc) {
+  // 1. Vercel Blob URL
+  if (doc.blobUrl) {
+    const res = await fetch(doc.blobUrl);
+    if (res.ok) {
+      const arrayBuf = await res.arrayBuffer();
+      return {
+        buffer: Buffer.from(arrayBuf),
+        contentType: res.headers.get('content-type') || inferContentType(doc.filename),
+      };
+    }
+  }
+
+  // 2. Upstash Redis file key
+  const redis = getRedisClient();
+  if (redis) {
+    const rec = await kvGet(KEYS.file(doc.id));
+    if (rec && rec.base64) {
+      return {
+        buffer: Buffer.from(rec.base64, 'base64'),
+        contentType: rec.contentType || inferContentType(doc.filename),
+      };
+    }
+  }
+
+  // 3. Memory fallback on Vercel without Redis
+  if (memoryFallbackFiles.has(doc.id)) {
+    return memoryFallbackFiles.get(doc.id);
+  }
+
+  // 4. Local disk file
+  if (!process.env.VERCEL && doc.storedFilename) {
+    const filePath = path.join(UPLOADS_DIR, doc.storedFilename);
+    if (fs.existsSync(filePath)) {
+      return {
+        buffer: fs.readFileSync(filePath),
+        contentType: inferContentType(doc.filename),
+      };
+    }
+  }
+
+  // 5. In-memory seeded demo PDF / CSV generator
+  const seeded = getSeededFileMap().get(doc.storedFilename);
+  if (seeded) return seeded;
+  return null;
+}
+
+export async function deleteFilePayload(doc) {
+  const blobToken = cleanEnv(process.env.BLOB_READ_WRITE_TOKEN);
+  if (doc.blobUrl && blobToken) {
+    try {
+      await blobDel(doc.blobUrl, { token: blobToken });
+    } catch {
+      // ignore
+    }
+  }
+
+  const redis = getRedisClient();
+  if (redis) {
+    await kvDel(KEYS.file(doc.id));
+  }
+
+  memoryFallbackFiles.delete(doc.id);
+
+  if (!process.env.VERCEL && doc.storedFilename && !doc.storedFilename.startsWith('apex-')) {
+    const filePath = path.join(UPLOADS_DIR, doc.storedFilename);
+    if (fs.existsSync(filePath)) {
+      try {
+        fs.unlinkSync(filePath);
+      } catch {
+        // ignore
+      }
+    }
+  }
+}
+
+export async function exportFullBackup() {
+  const [siteConfig, bookings, clients, invoices, activity] = await Promise.all([
+    getSiteConfig(),
+    getBookings(),
+    getClients(),
+    getInvoices(),
+    getActivity(),
+  ]);
+
+  const perClient = {};
+  for (const c of clients) {
+    const [reports, docs, requests, close, tax, messages] = await Promise.all([
+      getClientReports(c.id),
+      getClientDocs(c.id),
+      getClientRequests(c.id),
+      getClientClose(c.id),
+      getClientTax(c.id),
+      getClientMessages(c.id),
+    ]);
+    perClient[c.id] = { reports, docs, requests, close, tax, messages };
+  }
+
+  return {
+    exportedAt: new Date().toISOString(),
+    storageMode: getStorageMode(),
+    fileStorageMode: getFileStorageMode(),
+    siteConfig,
+    bookings,
+    clients: clients.map(sanitizeClient),
+    perClient,
+    invoices,
+    activity,
+  };
 }
 
 function inferContentType(filename) {

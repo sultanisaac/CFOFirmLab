@@ -162,14 +162,14 @@ export const PortalLoginPage: React.FC = () => {
             </div>
 
             <div className="p-7 flex-1 flex flex-col justify-between gap-5">
-              <div className="space-y-2.5 text-[14px] text-[#4B5660]">
-                <div className="flex items-center justify-between py-1.5 border-b border-[#F1F3F5]">
+              <div className="space-y-2.5 text-[13.5px] sm:text-[14px] text-[#4B5660]">
+                <div className="flex items-center justify-between gap-2 py-1.5 border-b border-[#F1F3F5]">
                   <span>Demo Company</span>
-                  <strong className="text-[#101E32]">Apex Studio LLC (S-Corp)</strong>
+                  <strong className="text-[#101E32] text-right">Apex Studio LLC (PT PMA)</strong>
                 </div>
-                <div className="flex items-center justify-between py-1.5 border-b border-[#F1F3F5]">
+                <div className="flex items-center justify-between gap-2 py-1.5 border-b border-[#F1F3F5]">
                   <span>Active Tier</span>
-                  <strong className="text-[#DB261E]">Fractional CFO (Rp 48.000.000/mo)</strong>
+                  <strong className="text-[#DB261E] text-right">Fractional CFO (Rp 48.000.000/mo)</strong>
                 </div>
                 <div className="flex items-center justify-between py-1.5 border-b border-[#F1F3F5]">
                   <span>Demo Email</span>
@@ -189,9 +189,9 @@ export const PortalLoginPage: React.FC = () => {
                   className="btn-pill btn-hero-primary w-full justify-center py-3.5 disabled:opacity-60"
                 >
                   {demoLoading
-                    ? 'Opening Demo Workspace…'
-                    : 'Explore Live Demo Workspace (Apex Studio LLC)'}
-                  <ArrowRight className="w-4 h-4" />
+                    ? 'Opening Demo Workspace...'
+                    : 'Explore Demo Workspace (Apex Studio)'}
+                  <ArrowRight className="w-4 h-4 shrink-0" />
                 </button>
                 <div className="flex items-center justify-center gap-1.5 text-[12.5px] text-[#7B858A]">
                   <ShieldCheck className="w-4 h-4 text-[#15803D]" />

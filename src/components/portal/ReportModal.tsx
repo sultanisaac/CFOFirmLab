@@ -2,15 +2,21 @@ import React from 'react';
 import { Download, Printer, X } from 'lucide-react';
 import { BrandMark } from '../BrandMark';
 import { formatCurrency, formatShortDate, triggerAuthenticatedDownload } from '../../lib/api';
-import type { FinancialReport } from '../../types';
+import type { CurrencyCode, FinancialReport } from '../../types';
 
 interface ReportModalProps {
   report: FinancialReport;
   companyName: string;
+  currency?: CurrencyCode;
   onClose: () => void;
 }
 
-export const ReportModal: React.FC<ReportModalProps> = ({ report, companyName, onClose }) => {
+export const ReportModal: React.FC<ReportModalProps> = ({
+  report,
+  companyName,
+  currency = 'IDR',
+  onClose,
+}) => {
   const handleCsvDownload = async () => {
     await triggerAuthenticatedDownload(
       `/api/portal/reports/${encodeURIComponent(report.id)}/csv`,
@@ -19,10 +25,10 @@ export const ReportModal: React.FC<ReportModalProps> = ({ report, companyName, o
   };
 
   return (
-    <div className="fixed inset-0 z-50 bg-[#101E32]/45 backdrop-blur-[2px] flex items-center justify-center p-4 overflow-y-auto">
-      <div className="bg-white rounded-[20px] max-w-4xl w-full border border-[#E9EBED] shadow-2xl overflow-hidden my-6">
+    <div className="fixed inset-0 z-50 bg-[#101E32]/45 backdrop-blur-[2px] flex items-center justify-center p-2.5 sm:p-4 overflow-y-auto">
+      <div className="bg-white rounded-[20px] max-w-4xl w-full border border-[#E9EBED] shadow-2xl overflow-hidden my-4 sm:my-6">
         {/* Top Modal Header */}
-        <div className="px-6 py-5 border-b border-[#E9EBED] flex flex-wrap items-center justify-between gap-4 bg-[#F8FAFD]">
+        <div className="px-4 sm:px-6 py-4 sm:py-5 border-b border-[#E9EBED] flex flex-wrap items-center justify-between gap-3 sm:gap-4 bg-[#F8FAFD]">
           <div>
             <div className="flex items-center gap-2">
               <span className="rounded-full bg-[#FFF0F2] text-[#DB261E] text-[11.5px] font-extrabold px-2.5 py-0.5">
@@ -103,7 +109,7 @@ export const ReportModal: React.FC<ReportModalProps> = ({ report, companyName, o
                   <th className="py-3 px-3">Section</th>
                   <th className="py-3 px-4 text-right">Current Period</th>
                   <th className="py-3 px-4 text-right">Prior Period</th>
-                  <th className="py-3 px-4 text-right">Variance ($)</th>
+                  <th className="py-3 px-4 text-right">Variance ({currency})</th>
                   <th className="py-3 px-4 text-right">Variance (%)</th>
                 </tr>
               </thead>
@@ -125,10 +131,10 @@ export const ReportModal: React.FC<ReportModalProps> = ({ report, companyName, o
                         {row.category}
                       </td>
                       <td className="py-3 px-4 text-right font-mono">
-                        {formatCurrency(row.current)}
+                        {formatCurrency(row.current, false, currency)}
                       </td>
                       <td className="py-3 px-4 text-right font-mono text-[#4B5660]">
-                        {formatCurrency(row.prior)}
+                        {formatCurrency(row.prior, false, currency)}
                       </td>
                       <td
                         className={`py-3 px-4 text-right font-mono ${
@@ -136,7 +142,7 @@ export const ReportModal: React.FC<ReportModalProps> = ({ report, companyName, o
                         }`}
                       >
                         {positive ? '+' : ''}
-                        {formatCurrency(variance)}
+                        {formatCurrency(variance, false, currency)}
                       </td>
                       <td className="py-3 px-4 text-right font-mono text-[13px]">
                         <span

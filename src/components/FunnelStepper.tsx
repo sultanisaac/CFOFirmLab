@@ -7,26 +7,26 @@ interface FunnelStepperProps {
 }
 
 const STEPS = [
-  { step: 1 as const, label: 'Fixed Tier', to: '/#pricing' },
-  { step: 2 as const, label: 'Discovery Call', to: '/book' },
-  { step: 3 as const, label: 'Retainer Payment', to: '/retainer' },
-  { step: 4 as const, label: 'Client Portal', to: '/portal' },
+  { step: 1 as const, label: 'Fixed Tier', short: 'Tier', to: '/#pricing' },
+  { step: 2 as const, label: 'Discovery Call', short: 'Call', to: '/book' },
+  { step: 3 as const, label: 'Retainer Payment', short: 'Retainer', to: '/retainer' },
+  { step: 4 as const, label: 'Client Portal', short: 'Portal', to: '/portal' },
 ];
 
 export const FunnelStepper: React.FC<FunnelStepperProps> = ({ currentStep }) => {
   return (
     <div className="bg-white border-b border-[#E9EBED] no-print">
-      <div className="max-w-[1140px] mx-auto px-4 sm:px-6 py-4">
-        <ol className="flex items-center justify-between gap-2 overflow-x-auto">
+      <div className="max-w-[1140px] mx-auto px-3 sm:px-6 py-3 sm:py-4">
+        <ol className="grid grid-cols-4 sm:flex sm:items-center sm:justify-between gap-1.5 sm:gap-2">
           {STEPS.map((item, idx) => {
             const isCompleted = item.step < currentStep;
             const isActive = item.step === currentStep;
             return (
               <React.Fragment key={item.step}>
-                <li className="flex items-center shrink-0">
+                <li className="flex items-center justify-center sm:justify-start min-w-0">
                   <Link
                     to={item.to}
-                    className={`inline-flex items-center gap-2.5 rounded-full px-3.5 py-1.5 transition-colors ${
+                    className={`inline-flex flex-col sm:flex-row items-center gap-1 sm:gap-2.5 rounded-[12px] sm:rounded-full px-2 sm:px-3.5 py-1.5 transition-colors w-full sm:w-auto justify-center ${
                       isActive
                         ? 'bg-[#FFF0F2] border border-[#FFE3E6] text-[#DB261E]'
                         : isCompleted
@@ -35,7 +35,7 @@ export const FunnelStepper: React.FC<FunnelStepperProps> = ({ currentStep }) => 
                     }`}
                   >
                     <span
-                      className={`w-6 h-6 rounded-full text-[12px] font-bold inline-flex items-center justify-center ${
+                      className={`w-6 h-6 rounded-full text-[12px] font-bold inline-flex items-center justify-center shrink-0 ${
                         isActive
                           ? 'bg-[#DB261E] text-white'
                           : isCompleted
@@ -45,8 +45,9 @@ export const FunnelStepper: React.FC<FunnelStepperProps> = ({ currentStep }) => 
                     >
                       {isCompleted ? <Check className="w-3.5 h-3.5 stroke-[2.8]" /> : item.step}
                     </span>
-                    <span className="font-heading text-[14px] sm:text-[15px] font-bold whitespace-nowrap">
-                      {item.label}
+                    <span className="font-heading text-[12px] sm:text-[15px] font-bold truncate">
+                      <span className="sm:hidden">{item.short}</span>
+                      <span className="hidden sm:inline">{item.label}</span>
                     </span>
                   </Link>
                 </li>
@@ -66,4 +67,3 @@ export const FunnelStepper: React.FC<FunnelStepperProps> = ({ currentStep }) => 
     </div>
   );
 };
-

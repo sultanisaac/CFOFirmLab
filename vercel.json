@@ -3,19 +3,14 @@
   "buildCommand": "npm run build",
   "outputDirectory": "dist",
   "functions": {
-    "api/index.mjs": {
+    "api/[...path].js": {
       "maxDuration": 30
     }
   },
   "rewrites": [
-    {
-      "source": "/api/(.*)",
-      "destination": "/api/index.mjs"
-    },
     {
       "source": "/((?!api/|images/|assets/|favicon\\.ico).*)",
       "destination": "/index.html"
     }
   ]
 }
-

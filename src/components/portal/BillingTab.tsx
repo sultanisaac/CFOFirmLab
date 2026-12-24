@@ -9,9 +9,17 @@ import {
 } from 'lucide-react';
 import { RedCheckBullet } from '../BrandMark';
 import { apiRequest, formatCurrency, formatShortDate } from '../../lib/api';
-import type { BillingCycle, InvoiceRecord, RetainerInfo, ServiceTier, TierSlug } from '../../types';
+import type {
+  BillingCycle,
+  CurrencyCode,
+  InvoiceRecord,
+  RetainerInfo,
+  ServiceTier,
+  TierSlug,
+} from '../../types';
 
 interface BillingTabProps {
+  currency?: CurrencyCode;
   retainer: RetainerInfo;
   invoices: InvoiceRecord[];
   onInspectInvoice: (invoice: InvoiceRecord) => void;
@@ -19,6 +27,7 @@ interface BillingTabProps {
 }
 
 export const BillingTab: React.FC<BillingTabProps> = ({
+  currency = 'IDR',
   retainer,
   invoices,
   onInspectInvoice,
@@ -76,16 +85,16 @@ export const BillingTab: React.FC<BillingTabProps> = ({
                 {retainer.status} Retainer
               </span>
               <span className="rounded-full bg-[#FFF0F2] text-[#DB261E] text-[12px] font-bold px-3 py-0.5 capitalize">
-                {retainer.billing === 'quarterly' ? 'Quarterly (-10% Savings)' : 'Monthly Fixed'}
+                {retainer.billing === 'quarterly' ? 'Quarterly (10% Savings)' : 'Monthly Fixed'}
               </span>
             </div>
 
-            <h2 className="mt-2 font-heading text-[26px] font-bold text-[#101E32]">
+            <h2 className="mt-2 font-heading text-[24px] sm:text-[26px] font-bold text-[#101E32]">
               {retainer.tierName}
             </h2>
-            <div className="mt-1 flex items-baseline gap-2">
-              <span className="font-hero text-[30px] font-extrabold text-[#DB261E]">
-                {formatCurrency(retainer.effectiveMonthlyRate)}
+            <div className="mt-1 flex flex-wrap items-baseline gap-2">
+              <span className="font-hero text-[24px] sm:text-[30px] font-extrabold text-[#DB261E]">
+                {formatCurrency(retainer.effectiveMonthlyRate, false, currency)}
               </span>
               <span className="text-[14px] font-semibold text-[#7B858A]">
                 /mo · Guaranteed {retainer.closeSla} Close SLA
@@ -142,7 +151,7 @@ export const BillingTab: React.FC<BillingTabProps> = ({
                     nextBilling === 'quarterly' ? 'bg-[#DB261E] text-white' : 'text-[#4B5660]'
                   }`}
                 >
-                  Quarterly (-10%)
+                  Quarterly (Save 10%)
                 </button>
               </div>
             </div>
@@ -171,8 +180,8 @@ export const BillingTab: React.FC<BillingTabProps> = ({
                     <div className="mt-1 font-heading text-[17px] font-bold text-[#101E32]">
                       {t.name}
                     </div>
-                    <div className="mt-1.5 font-hero text-[22px] font-extrabold text-[#DB261E]">
-                      {formatCurrency(price)}
+                    <div className="mt-1.5 font-hero text-[20px] sm:text-[22px] font-extrabold text-[#DB261E]">
+                      {formatCurrency(price, false, currency)}
                       <span className="text-[12.5px] font-semibold text-[#7B858A]">/mo</span>
                     </div>
                   </button>
@@ -213,10 +222,10 @@ export const BillingTab: React.FC<BillingTabProps> = ({
                 <span className="text-[#7B858A]">Next Billing Date</span>
                 <strong className="text-[#101E32]">{formatShortDate(retainer.nextBillingDate)}</strong>
               </div>
-              <div className="flex items-center justify-between">
+              <div className="flex items-center justify-between gap-2">
                 <span className="text-[#7B858A]">Cycle Total</span>
-                <strong className="text-[#101E32]">
-                  {formatCurrency(retainer.cycleTotal)} /{' '}
+                <strong className="text-[#101E32] text-right">
+                  {formatCurrency(retainer.cycleTotal, false, currency)} /{' '}
                   {retainer.billing === 'quarterly' ? 'quarter' : 'month'}
                 </strong>
               </div>
@@ -295,11 +304,19 @@ export const BillingTab: React.FC<BillingTabProps> = ({
                     {formatShortDate(inv.date)}
                   </td>
                   <td className="py-3.5 px-3 text-[#2E434D] font-medium">{inv.description}</td>
-                  <td className="py-3.5 px-3 font-mono font-bold text-[#101E32]">
-                    {formatCurrency(inv.amount)}
+                  <td className="py-3.5 px-3 font-mono font-bold text-[#101E32] whitespace-nowrap">
+                    {formatCurrency(inv.amount, false, inv.currency || currency)}
                   </td>
                   <td className="py-3.5 px-3">
-                    <span className="rounded-full bg-[#DCFCE7] text-[#15803D] text-[12px] font-extrabold px-2.5 py-0.5">
+                    <span
+                      className={`rounded-full text-[12px] font-extrabold px-2.5 py-0.5 ${
+                        String(inv.status).toUpperCase() === 'PAID'
+                          ? 'bg-[#DCFCE7] text-[#15803D]'
+                          : String(inv.status).toUpperCase() === 'PENDING'
+                          ? 'bg-[#FEF3C7] text-[#B45309]'
+                          : 'bg-[#FFF0F2] text-[#DB261E]'
+                      }`}
+                    >
                       {inv.status}
                     </span>
                   </td>

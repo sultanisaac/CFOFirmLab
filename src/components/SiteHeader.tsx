@@ -66,7 +66,7 @@ export const SiteHeader: React.FC = () => {
     }`;
 
   return (
-    <header className="sticky top-0 z-50 h-[79px] bg-white header-shadow border-b border-[#E9EBED]/70 no-print">
+    <header className="sticky top-0 z-50 h-[70px] sm:h-[79px] bg-white header-shadow border-b border-[#E9EBED]/70 no-print">
       <div className="max-w-[1260px] mx-auto h-full px-4 sm:px-6 lg:px-8 flex items-center justify-between gap-4">
         {/* Left Brand */}
         <Link
@@ -233,7 +233,7 @@ export const SiteHeader: React.FC = () => {
 
       {/* Mobile Drawer */}
       {mobileOpen && (
-        <div className="lg:hidden fixed inset-x-0 top-[79px] bottom-0 bg-white z-50 overflow-y-auto border-t border-[#E9EBED] px-5 py-6">
+        <div className="lg:hidden fixed inset-x-0 top-[70px] sm:top-[79px] bottom-0 bg-white z-50 overflow-y-auto border-t border-[#E9EBED] px-5 py-6">
           <div className="flex flex-col gap-2">
             <Link
               to="/"

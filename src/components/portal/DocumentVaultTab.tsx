@@ -330,7 +330,7 @@ export const DocumentVaultTab: React.FC<DocumentVaultTabProps> = ({
                   {selectedFile.name}
                 </div>
                 <div className="text-[13px] text-[#15803D] font-semibold">
-                  {formatBytes(selectedFile.size)} — Ready to upload
+                  {formatBytes(selectedFile.size)}, ready to upload
                 </div>
               </div>
             ) : (
@@ -339,7 +339,7 @@ export const DocumentVaultTab: React.FC<DocumentVaultTabProps> = ({
                   Drag &amp; drop your file here, or <span className="text-[#DB261E]">browse</span>
                 </div>
                 <div className="text-[13px] text-[#7B858A] mt-0.5">
-                  Max 15 MB · Stored permanently in your CFOFirmLab client vault
+                  Max 3 MB per file · Stored securely in your CFOFirmLab client vault
                 </div>
               </div>
             )}
@@ -429,15 +429,15 @@ export const DocumentVaultTab: React.FC<DocumentVaultTabProps> = ({
             </p>
           </div>
 
-          <div className="flex flex-wrap items-center gap-2.5">
-            <div className="relative">
+          <div className="flex flex-wrap items-center gap-2.5 w-full lg:w-auto">
+            <div className="relative w-full sm:w-auto">
               <Search className="w-4 h-4 text-[#7B858A] absolute left-3 top-1/2 -translate-y-1/2" />
               <input
                 type="text"
                 placeholder="Search filename..."
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                className="rounded-full border border-[#E9EBED] bg-[#F7F7F7] pl-9 pr-3.5 py-1.5 text-[13.5px] text-[#101E32] focus:outline-none focus:bg-white focus:border-[#DB261E]"
+                className="w-full sm:w-auto rounded-full border border-[#E9EBED] bg-[#F7F7F7] pl-9 pr-3.5 py-1.5 text-[13.5px] text-[#101E32] focus:outline-none focus:bg-white focus:border-[#DB261E]"
               />
             </div>
 

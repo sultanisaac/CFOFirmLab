@@ -39,6 +39,7 @@ export const OverviewTab: React.FC<OverviewTabProps> = ({
   onJumpTab,
 }) => {
   const [range, setRange] = useState<'6m' | '12m'>('12m');
+  const currency = data.currency || 'IDR';
   const chartData = range === '6m' ? data.monthlySeries.slice(-6) : data.monthlySeries;
 
   return (
@@ -55,7 +56,7 @@ export const OverviewTab: React.FC<OverviewTabProps> = ({
                 {data.retainer.closeSla} Monthly Close SLA
               </span>
               <span className="text-[13px] font-semibold text-[#7B858A]">
-                {formatCurrency(data.retainer.effectiveMonthlyRate)}/mo ({data.retainer.billing})
+                {formatCurrency(data.retainer.effectiveMonthlyRate, false, currency)}/mo ({data.retainer.billing})
               </span>
             </div>
 
@@ -115,8 +116,8 @@ export const OverviewTab: React.FC<OverviewTabProps> = ({
               <DollarSign className="w-4 h-4" />
             </span>
           </div>
-          <div className="mt-2 font-hero text-[28px] font-extrabold text-[#101E32] tracking-tight">
-            {formatCurrency(data.kpis.monthlyRevenue)}
+          <div className="mt-2 font-hero text-[21px] sm:text-[24px] font-extrabold text-[#101E32] tracking-tight break-words">
+            {formatCurrency(data.kpis.monthlyRevenue, false, currency)}
           </div>
           <div className="mt-1.5 inline-flex items-center rounded-full bg-[#DCFCE7] text-[#15803D] text-[12px] font-bold px-2.5 py-0.5">
             {data.kpis.revenueChangePct}
@@ -132,8 +133,8 @@ export const OverviewTab: React.FC<OverviewTabProps> = ({
               <TrendingUp className="w-4 h-4" />
             </span>
           </div>
-          <div className="mt-2 font-hero text-[28px] font-extrabold text-[#101E32] tracking-tight">
-            {formatCurrency(data.kpis.netOperatingIncome)}
+          <div className="mt-2 font-hero text-[21px] sm:text-[24px] font-extrabold text-[#101E32] tracking-tight break-words">
+            {formatCurrency(data.kpis.netOperatingIncome, false, currency)}
           </div>
           <div className="mt-1.5 inline-flex items-center rounded-full bg-[#EDF2F7] text-[#2E434D] text-[12px] font-bold px-2.5 py-0.5">
             {data.kpis.netMarginLabel}
@@ -149,8 +150,8 @@ export const OverviewTab: React.FC<OverviewTabProps> = ({
               <Wallet className="w-4 h-4" />
             </span>
           </div>
-          <div className="mt-2 font-hero text-[28px] font-extrabold text-[#101E32] tracking-tight">
-            {formatCurrency(data.kpis.cashBalance)}
+          <div className="mt-2 font-hero text-[21px] sm:text-[24px] font-extrabold text-[#101E32] tracking-tight break-words">
+            {formatCurrency(data.kpis.cashBalance, false, currency)}
           </div>
           <div className="mt-1.5 inline-flex items-center rounded-full bg-[#FFF0F2] text-[#DB261E] text-[12px] font-bold px-2.5 py-0.5">
             {data.kpis.runwayLabel}
@@ -166,8 +167,8 @@ export const OverviewTab: React.FC<OverviewTabProps> = ({
               <Landmark className="w-4 h-4" />
             </span>
           </div>
-          <div className="mt-2 font-hero text-[28px] font-extrabold text-[#101E32] tracking-tight">
-            {formatCurrency(data.kpis.taxReserve)}
+          <div className="mt-2 font-hero text-[21px] sm:text-[24px] font-extrabold text-[#101E32] tracking-tight break-words">
+            {formatCurrency(data.kpis.taxReserve, false, currency)}
           </div>
           <div className="mt-1.5 inline-flex items-center rounded-full bg-[#DCFCE7] text-[#15803D] text-[12px] font-bold px-2.5 py-0.5">
             {data.kpis.taxStatusLabel}
@@ -222,15 +223,15 @@ export const OverviewTab: React.FC<OverviewTabProps> = ({
                   tickLine={false}
                 />
                 <YAxis
-                  tickFormatter={(v) => formatCurrency(Number(v), true)}
+                  tickFormatter={(v) => formatCurrency(Number(v), true, currency)}
                   tick={{ fill: '#7B858A', fontSize: 11.5 }}
                   axisLine={false}
                   tickLine={false}
-                  width={74}
+                  width={78}
                 />
                 <Tooltip
                   formatter={(value: unknown, name: unknown) => [
-                    formatCurrency(Number(value)),
+                    formatCurrency(Number(value), false, currency),
                     String(name),
                   ]}
                   contentStyle={{
@@ -294,7 +295,7 @@ export const OverviewTab: React.FC<OverviewTabProps> = ({
                   <div className="flex items-center justify-between text-[13.5px] font-bold text-[#2E434D] mb-1.5">
                     <span>{item.category}</span>
                     <span className="font-mono text-[#101E32]">
-                      {formatCurrency(item.amount)}{' '}
+                      {formatCurrency(item.amount, false, currency)}{' '}
                       <span className="text-[#7B858A] font-sans font-semibold">
                         ({item.share}%)
                       </span>
