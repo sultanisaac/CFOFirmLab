@@ -11,23 +11,18 @@ import {
 } from 'lucide-react';
 import { RedCheckBullet, SectionHeading } from '../BrandMark';
 import { formatCurrency } from '../../lib/api';
+import { useLanguage } from '../../lib/i18n';
+import { HOME_COPY } from '../../lib/translations';
 import type { BillingCycle, ComparisonRow, SiteConfig, TierSlug } from '../../types';
 
 interface PricingSectionProps {
   siteConfig: SiteConfig;
 }
 
-const REVENUE_OPTIONS: Array<{
-  id: 'under_1m' | '1m_5m' | '5m_plus';
-  label: string;
-  recommendedTier: TierSlug;
-}> = [
-  { id: 'under_1m', label: 'Under Rp 15B', recommendedTier: 'core' },
-  { id: '1m_5m', label: 'Rp 15B to Rp 75B', recommendedTier: 'growth' },
-  { id: '5m_plus', label: 'Rp 75B+', recommendedTier: 'cfo' },
-];
-
 export const PricingSection: React.FC<PricingSectionProps> = ({ siteConfig }) => {
+  const { lang, isId } = useLanguage();
+  const copy = HOME_COPY[lang].pricing;
+
   const tiers = siteConfig.tiers || [];
   const addons = siteConfig.addons || [];
   const matrix = siteConfig.comparisonMatrix || [];
@@ -40,8 +35,18 @@ export const PricingSection: React.FC<PricingSectionProps> = ({ siteConfig }) =>
   );
   const [showMatrix, setShowMatrix] = useState(false);
 
+  const revenueOptions: Array<{
+    id: 'under_1m' | '1m_5m' | '5m_plus';
+    label: string;
+    recommendedTier: TierSlug;
+  }> = [
+    { id: 'under_1m', label: copy.revUnder, recommendedTier: 'core' },
+    { id: '1m_5m', label: copy.revMid, recommendedTier: 'growth' },
+    { id: '5m_plus', label: copy.revHigh, recommendedTier: 'cfo' },
+  ];
+
   const recommendedSlug: TierSlug | null = selectedRevenue
-    ? REVENUE_OPTIONS.find((r) => r.id === selectedRevenue)?.recommendedTier || null
+    ? revenueOptions.find((r) => r.id === selectedRevenue)?.recommendedTier || null
     : null;
 
   const groupedMatrix = matrix.reduce<Record<string, ComparisonRow[]>>((acc, row) => {
@@ -54,17 +59,17 @@ export const PricingSection: React.FC<PricingSectionProps> = ({ siteConfig }) =>
     <section id="pricing" className="bg-[#F5F5F5] py-16 md:py-24 scroll-mt-[84px]">
       <div className="max-w-[1260px] mx-auto px-4 sm:px-6 lg:px-8">
         <SectionHeading
-          eyebrow="STAGE 1 · FIXED MONTHLY SERVICE TIERS"
-          prefix="Transparent "
-          highlight="Fixed Monthly Service Tiers"
-          subtitle="Zero hourly billing. Dedicated CPA and CFO pod. Scale up or adjust with 30 days' notice."
+          eyebrow={copy.eyebrow}
+          prefix={copy.prefix}
+          highlight={copy.highlight}
+          subtitle={copy.subtitle}
         />
 
         {/* Interactive Controls Bar: Billing Toggle + Revenue Recommender */}
         <div className="mt-8 sm:mt-10 bg-white rounded-[18px] border border-[#E9EBED] shadow-[0_8px_24px_rgba(46,67,77,0.05)] p-4 sm:p-5 flex flex-col lg:flex-row items-center justify-between gap-4 sm:gap-5">
           {/* Billing Toggle */}
           <div className="flex flex-col sm:flex-row items-center justify-center gap-2 w-full lg:w-auto">
-            <span className="text-[13px] font-bold text-[#4B5660]">Billing Cadence:</span>
+            <span className="text-[13px] font-bold text-[#4B5660]">{copy.billingLabel}</span>
             <div className="inline-flex flex-wrap justify-center items-center p-1 rounded-[16px] sm:rounded-full bg-[#F5F5F5] border border-[#E9EBED] w-full sm:w-auto">
               <button
                 type="button"
@@ -75,7 +80,7 @@ export const PricingSection: React.FC<PricingSectionProps> = ({ siteConfig }) =>
                     : 'text-[#4B5660] hover:text-[#101E32]'
                 }`}
               >
-                Monthly Retainer
+                {copy.monthlyBtn}
               </button>
               <button
                 type="button"
@@ -86,9 +91,9 @@ export const PricingSection: React.FC<PricingSectionProps> = ({ siteConfig }) =>
                     : 'text-[#4B5660] hover:text-[#101E32]'
                 }`}
               >
-                Quarterly
+                {copy.quarterlyBtn}
                 <span className="rounded-full bg-[#DB261E] text-white text-[10.5px] font-extrabold px-2 py-0.5">
-                  Save {discountPct}%
+                  {copy.saveBadge} {discountPct}%
                 </span>
               </button>
             </div>
@@ -98,10 +103,10 @@ export const PricingSection: React.FC<PricingSectionProps> = ({ siteConfig }) =>
           <div className="flex flex-col sm:flex-row items-center justify-center gap-2 w-full lg:w-auto">
             <span className="text-[13px] font-bold text-[#4B5660] inline-flex items-center gap-1.5">
               <Sparkles className="w-4 h-4 text-[#DB261E]" />
-              Annual Revenue:
+              {copy.revenueLabel}
             </span>
             <div className="flex flex-wrap items-center justify-center gap-1.5">
-              {REVENUE_OPTIONS.map((opt) => {
+              {revenueOptions.map((opt) => {
                 const active = selectedRevenue === opt.id;
                 return (
                   <button
@@ -130,6 +135,12 @@ export const PricingSection: React.FC<PricingSectionProps> = ({ siteConfig }) =>
             const displayedMonthly =
               billing === 'quarterly' ? tier.quarterlyMonthlyPrice : tier.monthlyPrice;
             const annualSavings = (tier.monthlyPrice - tier.quarterlyMonthlyPrice) * 12;
+            const localizedTier = copy.tierNames[tier.slug];
+
+            const tierName = isId && localizedTier ? localizedTier.name : tier.name;
+            const tierIdeal = isId && localizedTier ? localizedTier.idealFor : tier.idealFor;
+            const tierDeliverables =
+              isId && localizedTier ? localizedTier.deliverables : tier.deliverables;
 
             return (
               <div
@@ -148,15 +159,15 @@ export const PricingSection: React.FC<PricingSectionProps> = ({ siteConfig }) =>
                   {isRecommended ? (
                     <span className="inline-flex items-center gap-1.5 rounded-full bg-[#DB261E] text-white text-[12px] font-extrabold px-3 py-1 shadow-sm">
                       <Sparkles className="w-3.5 h-3.5" />
-                      Recommended for your stage
+                      {copy.recommendedBadge}
                     </span>
                   ) : isPopular ? (
                     <span className="inline-flex items-center gap-1.5 rounded-full bg-[#DB261E] text-white text-[12px] font-extrabold px-3 py-1">
-                      {tier.badge || 'Most Popular'}
+                      {isId ? 'Paling Populer' : tier.badge || 'Most Popular'}
                     </span>
                   ) : (
                     <span className="inline-flex items-center rounded-full bg-[#FFF0F2] text-[#DB261E] text-[12px] font-bold px-3 py-1">
-                      {tier.closeSla} Close SLA
+                      {isId ? `SLA Tutup Buku ${tier.closeSla}` : `${tier.closeSla} Close SLA`}
                     </span>
                   )}
                   <span className="text-[12px] font-bold text-[#7B858A]">{tier.revenueLabel}</span>
@@ -164,33 +175,37 @@ export const PricingSection: React.FC<PricingSectionProps> = ({ siteConfig }) =>
 
                 {/* Title & Ideal For */}
                 <h3 className="font-heading text-[22px] sm:text-[24px] font-bold text-[#2E434D] leading-tight">
-                  {tier.name}
+                  {tierName}
                 </h3>
                 <p className="mt-2 text-[14.5px] text-[#4B5660] leading-relaxed min-h-[44px]">
-                  {tier.idealFor}
+                  {tierIdeal}
                 </p>
 
-                {/* Price Block (responsive IDR sizing prevents cutoff on narrow screens) */}
+                {/* Price Block */}
                 <div className="mt-5 pb-5 border-b border-[#E9EBED]">
                   <div className="flex flex-wrap items-baseline gap-1.5">
                     <span className="font-hero text-[26px] sm:text-[30px] xl:text-[32px] font-extrabold tracking-tight text-[#101E32] break-words">
                       {formatCurrency(displayedMonthly, false, currency)}
                     </span>
-                    <span className="text-[14px] font-semibold text-[#7B858A]">/mo</span>
+                    <span className="text-[14px] font-semibold text-[#7B858A]">
+                      {isId ? '/bln' : '/mo'}
+                    </span>
                   </div>
                   {billing === 'quarterly' && (
                     <div className="text-[13px] text-[#7B858A] line-through mt-0.5">
-                      {formatCurrency(tier.monthlyPrice, false, currency)}/mo
+                      {formatCurrency(tier.monthlyPrice, false, currency)}
+                      {isId ? '/bln' : '/mo'}
                     </div>
                   )}
                   <div className="mt-1.5 text-[13px] font-semibold text-[#4B5660]">
                     {billing === 'quarterly' ? (
                       <span className="text-[#15803D]">
-                        Billed {formatCurrency(tier.quarterlyBilledTotal, false, currency)}/quarter · Save{' '}
-                        {formatCurrency(annualSavings, false, currency)}/yr
+                        {isId
+                          ? `Ditagih ${formatCurrency(tier.quarterlyBilledTotal, false, currency)}/kuartal · Hemat ${formatCurrency(annualSavings, false, currency)}/thn`
+                          : `Billed ${formatCurrency(tier.quarterlyBilledTotal, false, currency)}/quarter · Save ${formatCurrency(annualSavings, false, currency)}/yr`}
                       </span>
                     ) : (
-                      <span>Fixed monthly retainer ({currency}) · Zero hourly fees</span>
+                      <span>{copy.fixedNote}</span>
                     )}
                   </div>
                 </div>
@@ -198,10 +213,10 @@ export const PricingSection: React.FC<PricingSectionProps> = ({ siteConfig }) =>
                 {/* Deliverables List */}
                 <div className="mt-5 flex-1">
                   <div className="text-[12px] font-extrabold uppercase tracking-wider text-[#7B858A] mb-3">
-                    Included Deliverables
+                    {copy.deliverablesHeading}
                   </div>
                   <ul className="space-y-2.5">
-                    {tier.deliverables.map((item) => (
+                    {tierDeliverables.map((item) => (
                       <RedCheckBullet key={item} className="text-[14px] sm:text-[14.5px]">
                         {item}
                       </RedCheckBullet>
@@ -215,14 +230,14 @@ export const PricingSection: React.FC<PricingSectionProps> = ({ siteConfig }) =>
                     href={`/book?tier=${tier.slug}&billing=${billing}`}
                     className="btn-pill btn-section-primary w-full justify-center py-3.5"
                   >
-                    Book Discovery Call
+                    {copy.bookCta}
                     <ArrowRight className="w-4 h-4 shrink-0" />
                   </Link>
                   <Link
                     href={`/retainer?tier=${tier.slug}&billing=${billing}`}
                     className="btn-pill btn-section-secondary w-full justify-center py-3"
                   >
-                    Start Retainer Now
+                    {copy.startCta}
                   </Link>
                 </div>
               </div>
@@ -235,19 +250,22 @@ export const PricingSection: React.FC<PricingSectionProps> = ({ siteConfig }) =>
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-5">
             <div>
               <h3 className="font-heading text-[20px] sm:text-[21px] font-bold text-[#2E434D]">
-                Transparent Optional <span className="text-[#DB261E]">Fixed-Fee Add-Ons</span>
+                {copy.addonsPrefix}
+                <span className="text-[#DB261E]">{copy.addonsHighlight}</span>
               </h3>
-              <p className="text-[14px] text-[#4B5660]">
-                Attach any specialty project directly during Retainer Onboarding with zero hourly surprises.
-              </p>
+              <p className="text-[14px] text-[#4B5660]">{copy.addonsSub}</p>
             </div>
             <button
               type="button"
               onClick={() => setShowMatrix((prev) => !prev)}
               className="btn-pill btn-header-outline w-full sm:w-auto"
             >
-              {showMatrix ? 'Hide Full Comparison Matrix' : 'Compare All 16 Deliverables'}
-              {showMatrix ? <ChevronUp className="w-4 h-4 shrink-0" /> : <ChevronDown className="w-4 h-4 shrink-0" />}
+              {showMatrix ? copy.compareHide : copy.compareShow}
+              {showMatrix ? (
+                <ChevronUp className="w-4 h-4 shrink-0" />
+              ) : (
+                <ChevronDown className="w-4 h-4 shrink-0" />
+              )}
             </button>
           </div>
 
@@ -275,24 +293,26 @@ export const PricingSection: React.FC<PricingSectionProps> = ({ siteConfig }) =>
                   className="inline-flex items-center gap-1.5 text-[13.5px] font-bold text-[#DB261E] hover:underline"
                 >
                   <PlusCircle className="w-4 h-4" />
-                  Add to retainer setup
+                  {copy.addRetainerLink}
                 </Link>
               </div>
             ))}
           </div>
 
-          {/* Expandable Full Comparison Matrix (scrolls smoothly inside card on mobile) */}
+          {/* Expandable Full Comparison Matrix */}
           {showMatrix && matrix.length > 0 && (
             <div className="mt-6 pt-6 border-t border-[#E9EBED]">
               <div className="text-[12px] font-semibold text-[#7B858A] mb-2 sm:hidden">
-                Swipe horizontally to compare all 3 tiers →
+                {isId
+                  ? 'Geser ke samping untuk membandingkan ketiga paket →'
+                  : 'Swipe horizontally to compare all 3 tiers →'}
               </div>
               <div className="overflow-x-auto -mx-2 px-2">
                 <table className="w-full min-w-[620px] text-left border-collapse">
                   <thead>
                     <tr className="border-b-2 border-[#E9EBED]">
                       <th className="py-3 pr-4 font-heading text-[14.5px] font-bold text-[#2E434D] w-[42%]">
-                        Deliverable / Capability
+                        {isId ? 'Deliverable / Kapabilitas' : 'Deliverable / Capability'}
                       </th>
                       <th className="py-3 px-3 font-heading text-[14.5px] font-bold text-[#2E434D] text-center">
                         Bookkeeping Core

@@ -23,6 +23,7 @@ import {
   X,
 } from 'lucide-react';
 import { BrandMark } from '../components/BrandMark';
+import { LanguageToggle } from '../components/LanguageToggle';
 import { AdminBillingXenditTab } from '../components/admin/AdminBillingXenditTab';
 import { AdminBookingsTab } from '../components/admin/AdminBookingsTab';
 import { AdminClientsTab } from '../components/admin/AdminClientsTab';
@@ -35,6 +36,7 @@ import { AdminReportsStudioTab } from '../components/admin/AdminReportsStudioTab
 import { AdminSettingsTab } from '../components/admin/AdminSettingsTab';
 import { InvoiceReceiptModal } from '../components/portal/InvoiceReceiptModal';
 import { adminApiRequest, apiRequest, clearAdminToken, getAdminToken } from '../lib/api';
+import { useLanguage } from '../lib/i18n';
 import type {
   AdminClientRecord,
   AdminCloseMatrixRow,
@@ -51,6 +53,7 @@ import type {
 
 export const AdminPage: React.FC = () => {
   const router = useRouter();
+  const { isId } = useLanguage();
   const [activeTab, setActiveTab] = useState<AdminModuleTab>('overview');
   const [desktopSidebarOpen, setDesktopSidebarOpen] = useState(true);
   const [mobileDrawerOpen, setMobileDrawerOpen] = useState(false);
@@ -149,7 +152,7 @@ export const AdminPage: React.FC = () => {
       <div className="min-h-screen bg-[#F5F5F5] flex flex-col items-center justify-center p-6">
         <BrandMark size="md" />
         <p className="mt-4 text-[15px] font-semibold text-[#4B5660]">
-          Loading CFOFirmLab Firm Admin Console...
+          {isId ? 'Memuat Konsol Admin Firma CFOFirmLab...' : 'Loading CFOFirmLab Firm Admin Console...'}
         </p>
       </div>
     );
@@ -165,36 +168,36 @@ export const AdminPage: React.FC = () => {
     icon: React.ComponentType<{ className?: string }>;
     badge?: number;
   }> = [
-    { id: 'overview', label: 'Firm Overview', icon: LayoutDashboard },
+    { id: 'overview', label: isId ? 'Ringkasan Firma' : 'Firm Overview', icon: LayoutDashboard },
     {
       id: 'bookings',
-      label: 'Discovery CRM',
+      label: isId ? 'CRM Konsultasi' : 'Discovery CRM',
       icon: Calendar,
       badge: overview.kpis.upcomingCallsCount,
     },
-    { id: 'clients', label: 'Clients 360°', icon: Users },
-    { id: 'close-tax', label: 'Close & Tax Matrix', icon: CalendarCheck },
+    { id: 'clients', label: isId ? 'Klien 360°' : 'Clients 360°', icon: Users },
+    { id: 'close-tax', label: isId ? 'Matriks Tutup & Pajak' : 'Close & Tax Matrix', icon: CalendarCheck },
     {
       id: 'documents',
-      label: 'Doc Vault Control',
+      label: isId ? 'Kontrol Dokumen' : 'Doc Vault Control',
       icon: FolderLock,
       badge: overview.kpis.pendingReviewDocsCount,
     },
-    { id: 'reports', label: 'Reports Studio', icon: FileBarChart2 },
+    { id: 'reports', label: isId ? 'Studio Laporan' : 'Reports Studio', icon: FileBarChart2 },
     {
       id: 'billing',
-      label: 'Billing & Xendit',
+      label: isId ? 'Tagihan & Xendit' : 'Billing & Xendit',
       icon: CreditCard,
       badge: pendingInvoicesCount,
     },
     {
       id: 'inbox',
-      label: 'Advisor Inbox',
+      label: isId ? 'Kotak Masuk Advisor' : 'Advisor Inbox',
       icon: MessageSquare,
       badge: overview.kpis.unreadMessagesCount,
     },
-    { id: 'cms', label: 'Website CMS', icon: Globe },
-    { id: 'settings', label: 'Firm Settings', icon: Settings },
+    { id: 'cms', label: isId ? 'CMS Website' : 'Website CMS', icon: Globe },
+    { id: 'settings', label: isId ? 'Pengaturan Firma' : 'Firm Settings', icon: Settings },
   ];
 
   const activeNav = navItems.find((item) => item.id === activeTab) || navItems[0];
@@ -215,7 +218,7 @@ export const AdminPage: React.FC = () => {
   const renderNavList = () => (
     <div className="space-y-1">
       <div className="px-3 pb-2 text-[11px] font-extrabold uppercase tracking-wider text-[#7B858A]">
-        Back Office Modules
+        {isId ? 'Modul Back Office' : 'Back Office Modules'}
       </div>
       {navItems.map((item) => {
         const Icon = item.icon;
@@ -318,26 +321,27 @@ export const AdminPage: React.FC = () => {
             <button
               type="button"
               onClick={() => handleSelectTab('documents')}
-              className="hidden md:inline-flex items-center gap-1.5 rounded-full bg-[#FFF0F2] border border-[#FFE3E6] text-[#DB261E] text-[12px] font-extrabold px-3 py-1 cursor-pointer hover:bg-[#FFE3E6]/60 transition-colors shrink-0"
+              className="hidden xl:inline-flex items-center gap-1.5 rounded-full bg-[#FFF0F2] border border-[#FFE3E6] text-[#DB261E] text-[12px] font-extrabold px-3 py-1 cursor-pointer hover:bg-[#FFE3E6]/60 transition-colors shrink-0"
             >
-              Pending Review: {overview.kpis.pendingReviewDocsCount}
+              {isId ? 'Menunggu Review:' : 'Pending Review:'} {overview.kpis.pendingReviewDocsCount}
             </button>
           </div>
 
           <div className="flex items-center gap-1.5 sm:gap-2.5 shrink-0">
+            <LanguageToggle compact />
             <Link
               href="/"
               className="btn-pill btn-header-outline text-[12px] sm:text-[13px] py-1.5 sm:py-2 px-2.5 sm:px-3.5"
             >
               <Home className="w-4 h-4 shrink-0" />
-              <span className="hidden sm:inline">Website</span>
+              <span className="hidden sm:inline">{isId ? 'Beranda' : 'Website'}</span>
             </Link>
             <Link
               href="/portal"
               className="btn-pill bg-[#F8FAFD] hover:bg-[#FFF0F2] text-[#101E32] hover:text-[#DB261E] border border-[#E9EBED] text-[12px] sm:text-[13px] py-1.5 sm:py-2 px-2.5 sm:px-3.5"
             >
               <BarChart3 className="w-4 h-4 shrink-0" />
-              <span className="hidden sm:inline">Client Portal</span>
+              <span className="hidden sm:inline">{isId ? 'Portal Klien' : 'Client Portal'}</span>
             </Link>
             <button
               type="button"
@@ -345,7 +349,7 @@ export const AdminPage: React.FC = () => {
               className="btn-pill bg-[#F5F5F5] hover:bg-[#FFF0F2] text-[#2E434D] hover:text-[#DB261E] border border-[#E9EBED] text-[12px] sm:text-[13px] py-1.5 sm:py-2 px-2.5 sm:px-3.5"
             >
               <LogOut className="w-4 h-4 shrink-0" />
-              <span className="hidden md:inline">Sign Out</span>
+              <span className="hidden md:inline">{isId ? 'Keluar' : 'Sign Out'}</span>
             </button>
           </div>
         </div>

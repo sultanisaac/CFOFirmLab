@@ -13,6 +13,8 @@ import {
   Star,
 } from 'lucide-react';
 import { SectionHeading } from '../BrandMark';
+import { useLanguage } from '../../lib/i18n';
+import { FAQ_PAGE_COPY, HOME_COPY } from '../../lib/translations';
 import type { FaqItem, TestimonialItem } from '../../types';
 
 const TECH_STACK = [
@@ -26,29 +28,6 @@ const TECH_STACK = [
   { name: 'Rippling', accent: '#F59E0B', tag: 'HR' },
   { name: 'Ramp', accent: '#101E32', tag: 'CARD' },
   { name: 'Bill.com', accent: '#0284C7', tag: 'AP/AR' },
-];
-
-const JOURNEY_STEPS = [
-  {
-    num: '01',
-    title: 'Pick Your Fixed Tier',
-    body: 'Choose Bookkeeping Core, Growth + Tax, or Fractional CFO Advisory with transparent monthly or quarterly pricing in IDR.',
-  },
-  {
-    num: '02',
-    title: '30-Min Discovery Call',
-    body: 'Meet your Lead CPA to review your current QuickBooks, Xero, or Jurnal setup, uncover tax gaps, and confirm exact onboarding scope.',
-  },
-  {
-    num: '03',
-    title: 'Activate Monthly Retainer',
-    body: 'E-sign your fixed-fee engagement letter, pay via Xendit Virtual Account, QRIS, or card, and unlock your pod immediately.',
-  },
-  {
-    num: '04',
-    title: 'Access Your Live Portal',
-    body: 'Upload statements securely, track Day-5 closes, inspect interactive financial reports, export CSVs, and message your pod anytime.',
-  },
 ];
 
 const FALLBACK_TESTIMONIALS: TestimonialItem[] = [
@@ -81,17 +60,6 @@ const FALLBACK_TESTIMONIALS: TestimonialItem[] = [
   },
 ];
 
-const FALLBACK_FAQS: FaqItem[] = [
-  {
-    q: 'Are your monthly prices truly fixed with zero hourly billing?',
-    a: 'Yes. Every CFOFirmLab tier is scoped as a transparent fixed monthly (or quarterly, 10% off) retainer in IDR. Routine advisor calls and portal messages never incur hourly fees.',
-  },
-  {
-    q: 'How fast does onboarding work after activating a retainer?',
-    a: 'Your Client Document & Report Portal is provisioned the moment payment completes. Your dedicated CPA pod starts within 24 hours and delivers your first closed package on schedule.',
-  },
-];
-
 interface LowerHomeSectionsProps {
   testimonials: TestimonialItem[];
   faqs: FaqItem[];
@@ -101,8 +69,16 @@ export const LowerHomeSections: React.FC<LowerHomeSectionsProps> = ({
   testimonials,
   faqs,
 }) => {
+  const { lang, isId } = useLanguage();
+  const copy = HOME_COPY[lang].lower;
+
   const activeTestimonials = testimonials.length > 0 ? testimonials : FALLBACK_TESTIMONIALS;
-  const activeFaqs = faqs.length > 0 ? faqs : FALLBACK_FAQS;
+  const activeFaqs: FaqItem[] = isId
+    ? FAQ_PAGE_COPY.id.faqs.slice(0, 6).map(({ q, a }) => ({ q, a }))
+    : faqs.length > 0
+    ? faqs
+    : FAQ_PAGE_COPY.en.faqs.slice(0, 6).map(({ q, a }) => ({ q, a }));
+
   const pageCount = Math.max(1, Math.ceil(activeTestimonials.length / 3));
 
   const [testimonialPage, setTestimonialPage] = useState(0);
@@ -113,7 +89,7 @@ export const LowerHomeSections: React.FC<LowerHomeSectionsProps> = ({
 
   return (
     <>
-      {/* Band 11: Floating Crimson Discovery Call Banner (Bridging Panel #F5F5F5 -> #FFFFFF) */}
+      {/* Band 11: Floating Crimson Discovery Call Banner */}
       <section className="relative bg-gradient-to-b from-[#F5F5F5] from-50% to-[#FFFFFF] to-50% py-6">
         <div className="max-w-[1260px] mx-auto px-4 sm:px-6 lg:px-8">
           <div className="relative overflow-hidden rounded-[22px] sm:rounded-[24px] shadow-[0_22px_50px_rgba(168,38,34,0.22)]">
@@ -125,35 +101,32 @@ export const LowerHomeSections: React.FC<LowerHomeSectionsProps> = ({
             <div className="absolute inset-0 crimson-discovery-gradient" aria-hidden="true" />
 
             <div className="relative z-10 p-6 sm:p-10 lg:p-12 grid grid-cols-1 lg:grid-cols-12 gap-7 lg:gap-8 items-center">
-              {/* Left White Text & Dual CTAs */}
               <div className="lg:col-span-7 text-white">
                 <div className="inline-flex items-center gap-2 rounded-full bg-white/15 border border-white/30 px-3.5 py-1 text-[11.5px] sm:text-[12px] font-bold uppercase tracking-wider mb-4">
-                  STAGE 2 · FREE CPA &amp; CFO CONSULTATION
+                  {copy.bannerBadge}
                 </div>
                 <h2 className="font-heading text-[27px] sm:text-[36px] font-bold leading-[1.18] tracking-[-0.4px]">
-                  Book Your Free{' '}
+                  {copy.bannerPrefix}
                   <span className="underline decoration-white/60 decoration-2 underline-offset-4">
-                    30-Minute Financial Diagnostic
+                    {copy.bannerUnderline}
                   </span>
                 </h2>
                 <p className="mt-3.5 text-[15px] sm:text-[16px] leading-[1.6] text-white/90 max-w-xl">
-                  Walk through your books, uncover hidden tax savings, and get a crystal-clear fixed
-                  monthly scope with a senior CFOFirmLab CPA with zero obligation.
+                  {copy.bannerDesc}
                 </p>
 
                 <div className="mt-6 sm:mt-7 flex flex-col sm:flex-row sm:flex-wrap items-stretch sm:items-center gap-3">
                   <Link href="/book" className="btn-pill btn-on-crimson-white w-full sm:w-auto">
-                    Schedule Discovery Call
+                    {copy.bannerPrimary}
                     <ArrowRight className="w-4 h-4 shrink-0" />
                   </Link>
                   <Link href="/retainer" className="btn-pill btn-on-crimson-ghost w-full sm:w-auto">
-                    Jump to Retainer
+                    {copy.bannerSecondary}
                     <ArrowRight className="w-4 h-4 shrink-0" />
                   </Link>
                 </div>
               </div>
 
-              {/* Right 2 Stacked Crisp White Session Cards */}
               <div className="lg:col-span-5 flex flex-col gap-3.5 sm:gap-4">
                 <Link
                   href="/book?tier=growth"
@@ -162,13 +135,17 @@ export const LowerHomeSections: React.FC<LowerHomeSectionsProps> = ({
                   <div className="flex items-start justify-between gap-3">
                     <div className="min-w-0">
                       <span className="inline-flex items-center gap-1.5 text-[12px] font-extrabold text-[#DB261E] bg-[#FFF0F2] px-2.5 py-0.5 rounded-full">
-                        <Clock className="w-3.5 h-3.5" /> 30 min · Free
+                        <Clock className="w-3.5 h-3.5" /> {isId ? '30 mnt · Gratis' : '30 min · Free'}
                       </span>
                       <h3 className="mt-2 font-heading text-[17px] sm:text-[18px] font-bold text-[#2E434D] group-hover:text-[#DB261E] transition-colors">
-                        Financial Health &amp; Tier Fit Call
+                        {isId
+                          ? 'Sesi Kesehatan Keuangan & Kepatuhan Pajak'
+                          : 'Financial Health & Tier Fit Call'}
                       </h3>
                       <p className="mt-1 text-[13.5px] text-[#4B5660]">
-                        Audit your bookkeeping close, tax readiness, and exact monthly tier fit.
+                        {isId
+                          ? 'Audit kesiapan tutup buku, kepatuhan SPT, dan kecocokan paket bulanan Anda.'
+                          : 'Audit your bookkeeping close, tax readiness, and exact monthly tier fit.'}
                       </p>
                     </div>
                     <span className="w-9 h-9 rounded-full bg-[#FFF0F2] text-[#DB261E] group-hover:bg-[#DB261E] group-hover:text-white inline-flex items-center justify-center shrink-0 transition-colors">
@@ -184,13 +161,18 @@ export const LowerHomeSections: React.FC<LowerHomeSectionsProps> = ({
                   <div className="flex items-start justify-between gap-3">
                     <div className="min-w-0">
                       <span className="inline-flex items-center gap-1.5 text-[12px] font-extrabold text-[#101E32] bg-[#EDF2F7] px-2.5 py-0.5 rounded-full">
-                        <Clock className="w-3.5 h-3.5 text-[#DB261E]" /> 45 min · Free
+                        <Clock className="w-3.5 h-3.5 text-[#DB261E]" />{' '}
+                        {isId ? '45 mnt · Gratis' : '45 min · Free'}
                       </span>
                       <h3 className="mt-2 font-heading text-[17px] sm:text-[18px] font-bold text-[#2E434D] group-hover:text-[#DB261E] transition-colors">
-                        Fractional CFO &amp; Tax Architecture Review
+                        {isId
+                          ? 'Review Fractional CFO, Transfer Pricing & PMA'
+                          : 'Fractional CFO & Tax Architecture Review'}
                       </h3>
                       <p className="mt-1 text-[13.5px] text-[#4B5660]">
-                        Deep-dive on 13-week runway, corporate tax strategy, and investor reporting.
+                        {isId
+                          ? 'Bedah strategi arus kas 13 minggu, TP Doc, dan struktur pajak korporasi.'
+                          : 'Deep-dive on 13-week runway, corporate tax strategy, and investor reporting.'}
                       </p>
                     </div>
                     <span className="w-9 h-9 rounded-full bg-[#FFF0F2] text-[#DB261E] group-hover:bg-[#DB261E] group-hover:text-white inline-flex items-center justify-center shrink-0 transition-colors">
@@ -204,11 +186,10 @@ export const LowerHomeSections: React.FC<LowerHomeSectionsProps> = ({
         </div>
       </section>
 
-      {/* Band 12: How It Works (4-Step Visual Journey) + Overlapping Accounting Stack Marquee (#FFFFFF) */}
+      {/* Band 12: How It Works (4-Step Visual Journey) */}
       <section id="how-it-works" className="relative bg-white pt-14 md:pt-20 pb-20 sm:pb-24 scroll-mt-[84px]">
         <div className="max-w-[1260px] mx-auto px-4 sm:px-6 lg:px-8">
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-center">
-            {/* Left Rounded Editorial Consultation Card */}
             <div className="lg:col-span-5">
               <div className="relative rounded-[22px] sm:rounded-[24px] overflow-hidden border border-[#E9EBED] shadow-[0_16px_40px_rgba(46,67,77,0.1)] bg-[#EDF2F7]">
                 <img
@@ -219,30 +200,31 @@ export const LowerHomeSections: React.FC<LowerHomeSectionsProps> = ({
                 <div className="p-4 sm:p-5 bg-white border-t border-[#E9EBED] flex flex-wrap items-center justify-between gap-2.5">
                   <div>
                     <div className="font-heading text-[16px] sm:text-[17px] font-bold text-[#2E434D]">
-                      From Discovery to Live Portal in Days
+                      {isId ? 'Dari Konsultasi ke Portal Live dalam Hitungan Hari' : 'From Discovery to Live Portal in Days'}
                     </div>
                     <div className="text-[13px] text-[#7B858A]">
-                      Zero messy email attachments · 100% digital onboarding
+                      {isId
+                        ? 'Tanpa lampiran email berantakan · 100% onboarding digital'
+                        : 'Zero messy email attachments · 100% digital onboarding'}
                     </div>
                   </div>
                   <span className="rounded-full bg-[#FFF0F2] text-[#DB261E] font-extrabold text-[12px] px-3 py-1 shrink-0">
-                    4 Clear Steps
+                    {isId ? '4 Tahap Jelas' : '4 Clear Steps'}
                   </span>
                 </div>
               </div>
             </div>
 
-            {/* Right 4-Step Numbered Walkthrough */}
             <div className="lg:col-span-7">
               <SectionHeading
                 align="left"
-                eyebrow="HOW IT WORKS"
-                prefix="Four Frictionless Steps to "
-                highlight="Financial Clarity"
+                eyebrow={copy.howEyebrow}
+                prefix={copy.howPrefix}
+                highlight={copy.howHighlight}
               />
 
               <div className="mt-6 sm:mt-7 space-y-3.5 sm:space-y-4">
-                {JOURNEY_STEPS.map((s) => (
+                {copy.howSteps.map((s) => (
                   <div
                     key={s.num}
                     className="flex items-start gap-3.5 sm:gap-4 p-4 rounded-[16px] bg-[#F7F7F7] border border-[#EEEEEE] hover:border-[#FFE3E6] hover:bg-[#FFF9F9] transition-colors"
@@ -263,12 +245,12 @@ export const LowerHomeSections: React.FC<LowerHomeSectionsProps> = ({
               </div>
 
               <div className="mt-7 flex flex-col sm:flex-row sm:flex-wrap items-stretch sm:items-center gap-3">
-                <Link href="/book" className="btn-pill btn-section-primary w-full sm:w-auto">
-                  Start with a Discovery Call
+                <Link href="/how-it-works" className="btn-pill btn-section-primary w-full sm:w-auto">
+                  {copy.howPrimary}
                   <ArrowRight className="w-4 h-4 shrink-0" />
                 </Link>
-                <Link href="/retainer" className="btn-pill btn-section-secondary w-full sm:w-auto">
-                  Activate Retainer Directly
+                <Link href="/book" className="btn-pill btn-section-secondary w-full sm:w-auto">
+                  {copy.howSecondary}
                 </Link>
               </div>
             </div>
@@ -276,17 +258,16 @@ export const LowerHomeSections: React.FC<LowerHomeSectionsProps> = ({
         </div>
       </section>
 
-      {/* Overlapping Floating White Accounting Tech-Stack Marquee Card (#FFFFFF -> #F5F5F5) */}
+      {/* Overlapping Floating White Accounting Tech-Stack Marquee Card */}
       <div className="relative bg-gradient-to-b from-[#FFFFFF] from-50% to-[#F5F5F5] to-50% py-2">
         <div className="max-w-[1260px] mx-auto px-4 sm:px-6 lg:px-8">
           <div className="card-elevated px-4 sm:px-8 py-5 sm:py-6 overflow-hidden">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-4">
               <span className="font-heading text-[15px] font-bold text-[#2E434D]">
-                Native Integrations Across Your <span className="text-[#DB261E]">Modern Finance Stack</span>
+                {copy.stackTitle}
+                <span className="text-[#DB261E]">{copy.stackHighlight}</span>
               </span>
-              <span className="text-[12.5px] font-semibold text-[#7B858A]">
-                Real-time API &amp; bank-feed reconciliation
-              </span>
+              <span className="text-[12.5px] font-semibold text-[#7B858A]">{copy.stackSub}</span>
             </div>
             <div className="relative overflow-hidden">
               <div className="animate-marquee gap-3 sm:gap-4">
@@ -312,16 +293,16 @@ export const LowerHomeSections: React.FC<LowerHomeSectionsProps> = ({
         </div>
       </div>
 
-      {/* Band 13: Client Testimonials Carousel (#F5F5F5, Live CMS) */}
+      {/* Band 13: Client Testimonials Carousel */}
       <section className="bg-[#F5F5F5] py-16 md:py-24">
         <div className="max-w-[1260px] mx-auto px-4 sm:px-6 lg:px-8">
           <div className="flex flex-col md:flex-row md:items-end justify-between gap-5">
             <SectionHeading
               align="left"
-              eyebrow="CLIENT REVIEWS"
-              prefix="Trusted by "
-              highlight="340+ Scaling Founders & COOs"
-              subtitle="Real feedback from SaaS, agency, e-commerce, and healthcare leaders running on CFOFirmLab monthly pods."
+              eyebrow={copy.reviewsEyebrow}
+              prefix={copy.reviewsPrefix}
+              highlight={copy.reviewsHighlight}
+              subtitle={copy.reviewsSub}
             />
 
             {pageCount > 1 && (
@@ -403,34 +384,29 @@ export const LowerHomeSections: React.FC<LowerHomeSectionsProps> = ({
         </div>
       </section>
 
-      {/* Band 14: FAQ Accordion (#FFFFFF, Live CMS) */}
+      {/* Band 14: FAQ Accordion */}
       <section id="faq" className="bg-white py-16 md:py-24 scroll-mt-[84px]">
         <div className="max-w-[1260px] mx-auto px-4 sm:px-6 lg:px-8">
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-start">
-            {/* 1/3 Left Sticky Intro */}
             <div className="lg:col-span-4 lg:sticky lg:top-[110px]">
               <SectionHeading
                 align="left"
-                eyebrow="COMMON QUESTIONS"
-                prefix="Frequently Asked "
-                highlight="Questions"
-                subtitle="Everything you want to know about fixed pricing, switching CPAs, tax coverage, and portal security."
+                eyebrow={copy.faqEyebrow}
+                prefix={copy.faqPrefix}
+                highlight={copy.faqHighlight}
+                subtitle={copy.faqSub}
               />
-              <div className="mt-6">
-                <Link href="/book" className="btn-pill btn-section-primary w-full sm:w-auto">
-                  Book a Quick Call
+              <div className="mt-6 flex flex-col sm:flex-row lg:flex-col gap-3">
+                <Link href="/book" className="btn-pill btn-section-primary w-full sm:w-auto lg:w-full justify-center">
+                  {copy.faqCta}
                   <ArrowRight className="w-4 h-4 shrink-0" />
                 </Link>
-              </div>
-              <p className="mt-4 text-[13.5px] text-[#7B858A]">
-                Prefer to see the platform first?{' '}
-                <Link href="/portal/login" className="text-[#DB261E] font-bold hover:underline">
-                  Try the live Demo Portal →
+                <Link href="/faq" className="btn-pill btn-header-outline w-full sm:w-auto lg:w-full justify-center">
+                  {copy.faqAllLink}
                 </Link>
-              </p>
+              </div>
             </div>
 
-            {/* 2/3 Right Rounded #F5F5F5 Accordion Items */}
             <div className="lg:col-span-8 space-y-3">
               {activeFaqs.map((item, idx) => {
                 const isOpen = openFaq === idx;
@@ -485,7 +461,6 @@ export const LowerHomeSections: React.FC<LowerHomeSectionsProps> = ({
       <section className="relative bg-gradient-to-b from-[#FFFFFF] from-50% to-[#F5F5F5] to-50% py-6">
         <div className="max-w-[1260px] mx-auto px-4 sm:px-6 lg:px-8">
           <div className="relative overflow-hidden rounded-[22px] sm:rounded-[24px] crimson-bottom-cta px-6 py-10 sm:px-12 sm:py-14 shadow-[0_22px_50px_rgba(219,38,30,0.24)] text-white">
-            {/* Oversized Subtle White Watermark of CFOFirmLab Arrow Mark */}
             <svg
               viewBox="0 0 220 220"
               fill="none"
@@ -512,23 +487,22 @@ export const LowerHomeSections: React.FC<LowerHomeSectionsProps> = ({
 
             <div className="relative z-10 max-w-3xl mx-auto text-center">
               <div className="inline-flex items-center gap-2 rounded-full bg-white/15 border border-white/30 px-3.5 py-1 text-[11px] sm:text-[12px] font-bold uppercase tracking-wider mb-4">
-                READY IN 7 BUSINESS DAYS · ZERO HOURLY BILLING
+                {copy.bottomBadge}
               </div>
               <h2 className="font-heading text-[28px] sm:text-[40px] font-bold leading-[1.16] tracking-[-0.4px] text-white">
-                Ready for Clean Books, Smarter Taxes &amp; Real CFO Visibility?
+                {copy.bottomTitle}
               </h2>
               <p className="mt-3.5 text-[15px] sm:text-[17px] text-white/90 leading-relaxed max-w-2xl mx-auto">
-                Lock in a dedicated CPA and Fractional CFO pod with fixed monthly pricing, or jump
-                straight into our interactive Client Document &amp; Report Portal demo.
+                {copy.bottomDesc}
               </p>
 
               <div className="mt-7 sm:mt-8 flex flex-col sm:flex-row sm:flex-wrap items-stretch sm:items-center justify-center gap-3">
                 <Link href="/book" className="btn-pill btn-on-crimson-white w-full sm:w-auto">
-                  Book Discovery Call
+                  {copy.bottomPrimary}
                   <ArrowRight className="w-4 h-4 shrink-0" />
                 </Link>
                 <Link href="/portal/login" className="btn-pill btn-on-crimson-ghost w-full sm:w-auto">
-                  Explore Demo Portal
+                  {copy.bottomSecondary}
                 </Link>
               </div>
             </div>

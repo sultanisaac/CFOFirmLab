@@ -18,6 +18,7 @@ import {
   X,
 } from 'lucide-react';
 import { BrandMark } from '../components/BrandMark';
+import { LanguageToggle } from '../components/LanguageToggle';
 import { BillingTab } from '../components/portal/BillingTab';
 import { CloseTaxTab } from '../components/portal/CloseTaxTab';
 import { DocumentVaultTab } from '../components/portal/DocumentVaultTab';
@@ -27,6 +28,7 @@ import { OverviewTab } from '../components/portal/OverviewTab';
 import { ReportModal } from '../components/portal/ReportModal';
 import { ReportsTab } from '../components/portal/ReportsTab';
 import { apiRequest, clearAuthToken, getAuthToken } from '../lib/api';
+import { useLanguage } from '../lib/i18n';
 import type {
   AdvisorMessage,
   DocumentRequest,
@@ -40,6 +42,7 @@ type PortalTab = 'overview' | 'reports' | 'vault' | 'close' | 'billing' | 'messa
 
 export const PortalPage: React.FC = () => {
   const router = useRouter();
+  const { isId } = useLanguage();
   const [activeTab, setActiveTab] = useState<PortalTab>('overview');
   const [desktopSidebarOpen, setDesktopSidebarOpen] = useState(true);
   const [mobileDrawerOpen, setMobileDrawerOpen] = useState(false);
@@ -116,7 +119,7 @@ export const PortalPage: React.FC = () => {
       <div className="min-h-screen bg-[#F5F5F5] flex flex-col items-center justify-center p-6">
         <BrandMark size="md" />
         <p className="mt-4 text-[15px] font-semibold text-[#4B5660]">
-          Loading your CFOFirmLab Client Portal...
+          {isId ? 'Memuat Portal Klien CFOFirmLab Anda...' : 'Loading your CFOFirmLab Client Portal...'}
         </p>
       </div>
     );
@@ -130,12 +133,17 @@ export const PortalPage: React.FC = () => {
     icon: React.ComponentType<{ className?: string }>;
     badge?: number;
   }> = [
-    { id: 'overview', label: 'Overview', icon: LayoutDashboard },
-    { id: 'reports', label: 'Financial Reports', icon: FileBarChart2 },
-    { id: 'vault', label: 'Document Vault', icon: FolderLock, badge: openRequestsCount },
-    { id: 'close', label: 'Close & Tax', icon: CalendarCheck },
-    { id: 'billing', label: 'Retainer & Billing', icon: CreditCard },
-    { id: 'messages', label: 'Advisor Messages', icon: MessageSquare },
+    { id: 'overview', label: isId ? 'Ringkasan' : 'Overview', icon: LayoutDashboard },
+    { id: 'reports', label: isId ? 'Laporan Keuangan' : 'Financial Reports', icon: FileBarChart2 },
+    {
+      id: 'vault',
+      label: isId ? 'Brankas Dokumen' : 'Document Vault',
+      icon: FolderLock,
+      badge: openRequestsCount,
+    },
+    { id: 'close', label: isId ? 'Tutup Buku & Pajak' : 'Close & Tax', icon: CalendarCheck },
+    { id: 'billing', label: isId ? 'Retainer & Tagihan' : 'Retainer & Billing', icon: CreditCard },
+    { id: 'messages', label: isId ? 'Pesan Advisor' : 'Advisor Messages', icon: MessageSquare },
   ];
 
   const activeNav = navItems.find((item) => item.id === activeTab) || navItems[0];
@@ -148,7 +156,7 @@ export const PortalPage: React.FC = () => {
   const renderNavList = () => (
     <div className="space-y-1">
       <div className="px-3 pb-2 text-[11px] font-extrabold uppercase tracking-wider text-[#7B858A]">
-        Client Workspace
+        {isId ? 'Ruang Kerja Klien' : 'Client Workspace'}
       </div>
       {navItems.map((item) => {
         const Icon = item.icon;
@@ -261,9 +269,10 @@ export const PortalPage: React.FC = () => {
           </div>
 
           <div className="flex items-center gap-1.5 sm:gap-2.5 shrink-0">
+            <LanguageToggle compact />
             <Link href="/" className="btn-pill btn-header-outline text-[12px] sm:text-[13px] py-1.5 sm:py-2 px-2.5 sm:px-3.5">
               <Home className="w-4 h-4 shrink-0" />
-              <span className="hidden sm:inline">Website</span>
+              <span className="hidden sm:inline">{isId ? 'Beranda' : 'Website'}</span>
             </Link>
             <button
               type="button"
@@ -271,7 +280,7 @@ export const PortalPage: React.FC = () => {
               className="btn-pill bg-[#F5F5F5] hover:bg-[#FFF0F2] text-[#2E434D] hover:text-[#DB261E] border border-[#E9EBED] text-[12px] sm:text-[13px] py-1.5 sm:py-2 px-2.5 sm:px-3.5"
             >
               <LogOut className="w-4 h-4 shrink-0" />
-              <span className="hidden sm:inline">Sign Out</span>
+              <span className="hidden sm:inline">{isId ? 'Keluar' : 'Sign Out'}</span>
             </button>
           </div>
         </div>

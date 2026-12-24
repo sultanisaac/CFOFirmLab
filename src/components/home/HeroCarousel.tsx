@@ -3,6 +3,8 @@
 import React, { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { ArrowRight, CalendarCheck, CheckCircle2 } from 'lucide-react';
+import { useLanguage } from '../../lib/i18n';
+import { HOME_COPY } from '../../lib/translations';
 import type { HeroSlideConfig } from '../../types';
 
 interface NetworkInformationLike {
@@ -78,6 +80,9 @@ interface HeroCarouselProps {
 
 export const HeroCarousel: React.FC<HeroCarouselProps> = ({ slides }) => {
   const slide = slides[0];
+  const { lang, isId } = useLanguage();
+  const copy = HOME_COPY[lang].hero;
+
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const [shouldLoadVideo, setShouldLoadVideo] = useState(false);
   const [videoReady, setVideoReady] = useState(false);
@@ -99,7 +104,6 @@ export const HeroCarousel: React.FC<HeroCarouselProps> = ({ slides }) => {
     };
   }, []);
 
-  // Real-world bandwidth safeguard: if video does not buffer smoothly within 3.5s, fall back cleanly to the crisp static image
   useEffect(() => {
     if (!shouldLoadVideo || videoReady) return;
     const timer = window.setTimeout(() => {
@@ -115,7 +119,15 @@ export const HeroCarousel: React.FC<HeroCarouselProps> = ({ slides }) => {
 
   if (!slide) return null;
 
-  const { main, accent } = splitHeadlineAccent(slide.headline);
+  const activeEyebrow = isId ? copy.eyebrow : slide.eyebrow || copy.eyebrow;
+  const activeHeadline = isId ? copy.headline : slide.headline || copy.headline;
+  const activeSubcopy = isId ? copy.subcopy : slide.subcopy || copy.subcopy;
+  const activePrimaryLabel = isId ? copy.primaryLabel : slide.primaryLabel || copy.primaryLabel;
+  const activeSecondaryLabel = isId
+    ? copy.secondaryLabel
+    : slide.secondaryLabel || copy.secondaryLabel;
+
+  const { main, accent } = splitHeadlineAccent(activeHeadline);
   const posterSrc = HERO_IMAGE_SRC;
 
   const scrollToSection = (hash: string) => {
@@ -139,7 +151,7 @@ export const HeroCarousel: React.FC<HeroCarouselProps> = ({ slides }) => {
             <div className="inline-flex items-center gap-2.5 mb-5">
               <span className="w-6 h-[2px] bg-[#DB261E] rounded-full shrink-0" aria-hidden="true" />
               <span className="font-hero text-[11.5px] sm:text-[12px] font-bold tracking-[0.12em] uppercase text-[#4B5660]">
-                {slide.eyebrow}
+                {activeEyebrow}
               </span>
             </div>
 
@@ -156,7 +168,7 @@ export const HeroCarousel: React.FC<HeroCarouselProps> = ({ slides }) => {
 
             {/* Calm Editorial Subcopy */}
             <p className="mt-5 text-[16px] sm:text-[17.5px] leading-[1.65] text-[#4B5660] max-w-[540px]">
-              {slide.subcopy}
+              {activeSubcopy}
             </p>
 
             {/* Clean Dual CTA Row */}
@@ -167,7 +179,7 @@ export const HeroCarousel: React.FC<HeroCarouselProps> = ({ slides }) => {
                   onClick={() => scrollToSection(slide.primaryTo)}
                   className="btn-pill btn-section-primary py-3.5 px-6 w-full sm:w-auto"
                 >
-                  {slide.primaryLabel}
+                  {activePrimaryLabel}
                   <ArrowRight className="w-4 h-4 shrink-0" />
                 </button>
               ) : (
@@ -175,7 +187,7 @@ export const HeroCarousel: React.FC<HeroCarouselProps> = ({ slides }) => {
                   href={slide.primaryTo}
                   className="btn-pill btn-section-primary py-3.5 px-6 w-full sm:w-auto"
                 >
-                  {slide.primaryLabel}
+                  {activePrimaryLabel}
                   <ArrowRight className="w-4 h-4 shrink-0" />
                 </Link>
               )}
@@ -185,7 +197,7 @@ export const HeroCarousel: React.FC<HeroCarouselProps> = ({ slides }) => {
                 className="btn-pill bg-white border border-[#CBD5E1] hover:border-[#101E32] text-[#101E32] hover:bg-[#F8FAFD] py-3.5 px-6 w-full sm:w-auto"
               >
                 <CalendarCheck className="w-4 h-4 text-[#DB261E] shrink-0" />
-                {slide.secondaryLabel}
+                {activeSecondaryLabel}
               </Link>
             </div>
 
@@ -196,23 +208,23 @@ export const HeroCarousel: React.FC<HeroCarouselProps> = ({ slides }) => {
                   340+
                 </div>
                 <div className="mt-1.5 text-[12px] sm:text-[12.5px] font-semibold text-[#7B858A] leading-snug">
-                  PT &amp; PT PMA Clients
+                  {copy.stat1Label}
                 </div>
               </div>
               <div className="border-l border-[#E9EBED] pl-4">
                 <div className="font-hero text-[20px] sm:text-[23px] font-extrabold text-[#101E32] leading-none">
-                  Day 5
+                  {isId ? 'Hari ke-5' : 'Day 5'}
                 </div>
                 <div className="mt-1.5 text-[12px] sm:text-[12.5px] font-semibold text-[#7B858A] leading-snug">
-                  Monthly Close SLA
+                  {copy.stat2Label}
                 </div>
               </div>
               <div className="border-l border-[#E9EBED] pl-4">
                 <div className="font-hero text-[20px] sm:text-[23px] font-extrabold text-[#DB261E] leading-none">
-                  Fixed IDR
+                  {copy.stat3Value}
                 </div>
                 <div className="mt-1.5 text-[12px] sm:text-[12.5px] font-semibold text-[#7B858A] leading-snug">
-                  Zero Hourly Surprises
+                  {copy.stat3Label}
                 </div>
               </div>
             </div>
@@ -228,7 +240,6 @@ export const HeroCarousel: React.FC<HeroCarouselProps> = ({ slides }) => {
               />
 
               <div className="relative aspect-[16/10] w-full rounded-[20px] sm:rounded-[22px] overflow-hidden border border-[#E9EBED] bg-[#EDF2F7] shadow-[0_22px_54px_rgba(16,30,50,0.12)]">
-                {/* Base Layer: Crisp High-Priority Poster Image (Always shown immediately & on slow connections) */}
                 <img
                   src={posterSrc}
                   alt={
@@ -239,7 +250,6 @@ export const HeroCarousel: React.FC<HeroCarouselProps> = ({ slides }) => {
                   className="absolute inset-0 w-full h-full object-cover object-center"
                 />
 
-                {/* Adaptive Video Layer: Mounts only on good connections and fades in seamlessly once buffered */}
                 {shouldLoadVideo && (
                   <video
                     ref={videoRef}
@@ -264,7 +274,7 @@ export const HeroCarousel: React.FC<HeroCarouselProps> = ({ slides }) => {
                 )}
               </div>
 
-              {/* Single Understated Editorial Credential Bar (Overlaps neatly on sm+, stacks cleanly on mobile) */}
+              {/* Single Understated Editorial Credential Bar */}
               <div className="mt-3 sm:mt-0 sm:absolute sm:left-5 sm:right-5 sm:-bottom-5 bg-white/95 backdrop-blur-md rounded-[14px] border border-[#E9EBED] shadow-[0_12px_30px_rgba(16,30,50,0.09)] px-4 py-3 flex flex-wrap items-center justify-between gap-2">
                 <div className="flex items-center gap-2.5 min-w-0">
                   <span className="w-8 h-8 rounded-[10px] bg-[#DCFCE7] text-[#15803D] inline-flex items-center justify-center shrink-0">
@@ -272,18 +282,16 @@ export const HeroCarousel: React.FC<HeroCarouselProps> = ({ slides }) => {
                   </span>
                   <div className="min-w-0 leading-tight">
                     <div className="font-heading text-[14px] font-bold text-[#101E32] truncate">
-                      Dedicated CPA &amp; Fractional CFO Pod
+                      {copy.podTitle}
                     </div>
-                    <div className="text-[12px] text-[#7B858A] truncate">
-                      Jakarta SCBD · Live Client Portal &amp; Xendit Billing
-                    </div>
+                    <div className="text-[12px] text-[#7B858A] truncate">{copy.podSub}</div>
                   </div>
                 </div>
                 <Link
                   href="/portal/login"
                   className="text-[12.5px] font-extrabold text-[#DB261E] hover:underline whitespace-nowrap shrink-0"
                 >
-                  Preview Live Portal →
+                  {copy.previewPortal}
                 </Link>
               </div>
             </div>

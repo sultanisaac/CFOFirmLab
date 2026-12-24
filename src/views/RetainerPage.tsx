@@ -25,6 +25,7 @@ import { SiteFooter } from '../components/SiteFooter';
 import { SiteHeader } from '../components/SiteHeader';
 import { InvoiceReceiptModal } from '../components/portal/InvoiceReceiptModal';
 import { apiRequest, formatCurrency, setAuthToken } from '../lib/api';
+import { useLanguage } from '../lib/i18n';
 import { useSiteConfig } from '../lib/useSiteConfig';
 import type {
   BillingCycle,
@@ -53,6 +54,7 @@ export const RetainerPage: React.FC<{ initialSiteConfig?: SiteConfig }> = ({
 }) => {
   const searchParams = useSearchParams();
   const router = useRouter();
+  const { isId } = useLanguage();
   const { config: siteConfig } = useSiteConfig(initialSiteConfig);
 
   const returnStatus = searchParams.get('status');
@@ -172,7 +174,11 @@ export const RetainerPage: React.FC<{ initialSiteConfig?: SiteConfig }> = ({
     setError(null);
 
     if (!agreedToTerms || !signatureName.trim()) {
-      setError('Please accept the Engagement Letter checkbox and enter your typed e-signature.');
+      setError(
+        isId
+          ? 'Mohon centang persetujuan Surat Perikatan dan ketik nama lengkap tanda tangan digital Anda.'
+          : 'Please accept the Engagement Letter checkbox and enter your typed e-signature.'
+      );
       return;
     }
 
@@ -396,14 +402,20 @@ export const RetainerPage: React.FC<{ initialSiteConfig?: SiteConfig }> = ({
               <div className="mb-7 sm:mb-8 flex flex-col md:flex-row md:items-end justify-between gap-4">
                 <div>
                   <div className="font-heading text-[13.5px] font-bold uppercase tracking-wider text-[#DB261E]">
-                    STAGE 3 · RETAINER PAYMENT &amp; ONBOARDING
+                    {isId
+                      ? 'TAHAP 3 · PEMBAYARAN RETAINER & ONBOARDING'
+                      : 'STAGE 3 · RETAINER PAYMENT & ONBOARDING'}
                   </div>
                   <h1 className="font-heading text-[28px] sm:text-[38px] font-bold text-[#2E434D] leading-tight">
-                    Activate Your <span className="text-[#DB261E]">Fixed Monthly Advisory Pod</span>
+                    {isId ? 'Aktifkan ' : 'Activate Your '}
+                    <span className="text-[#DB261E]">
+                      {isId ? 'Tim Advisory Bulanan Tetap Anda' : 'Fixed Monthly Advisory Pod'}
+                    </span>
                   </h1>
                   <p className="mt-2 text-[15px] sm:text-[16px] text-[#4B5660]">
-                    Configure your tier, e-sign your fixed-fee engagement letter, and settle via
-                    Xendit Virtual Account, QRIS, E-Wallet, or Corporate Card.
+                    {isId
+                      ? 'Pilih paket bulanan IDR, tanda tangani surat perikatan digital, dan selesaikan pembayaran via Xendit Virtual Account, QRIS, E-Wallet, atau Kartu Korporasi.'
+                      : 'Configure your tier, e-sign your fixed-fee engagement letter, and settle via Xendit Virtual Account, QRIS, E-Wallet, or Corporate Card.'}
                   </p>
                 </div>
 
@@ -424,7 +436,9 @@ export const RetainerPage: React.FC<{ initialSiteConfig?: SiteConfig }> = ({
                   <div className="card-elevated p-5 sm:p-7">
                     <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-5">
                       <h2 className="font-heading text-[20px] sm:text-[21px] font-bold text-[#2E434D]">
-                        1. Choose Fixed Service Tier &amp; Billing
+                        {isId
+                          ? '1. Pilih Paket Tetap & Siklus Tagihan'
+                          : '1. Choose Fixed Service Tier & Billing'}
                       </h2>
 
                       <div className="inline-flex p-1 rounded-full bg-[#F5F5F5] border border-[#E9EBED] self-start">
@@ -539,11 +553,14 @@ export const RetainerPage: React.FC<{ initialSiteConfig?: SiteConfig }> = ({
                   {/* 2. Company & Portal Account */}
                   <div className="card-elevated p-5 sm:p-7">
                     <h2 className="font-heading text-[20px] sm:text-[21px] font-bold text-[#2E434D] mb-1">
-                      2. Company &amp; Client Portal Account
+                      {isId
+                        ? '2. Data Perusahaan & Akun Portal Klien'
+                        : '2. Company & Client Portal Account'}
                     </h2>
                     <p className="text-[13.5px] text-[#7B858A] mb-5">
-                      Your work email and password automatically provision your secure CFOFirmLab
-                      Client Document &amp; Report Portal.
+                      {isId
+                        ? 'Email kerja dan kata sandi ini otomatis mengaktifkan ruang kerja Portal Dokumen & Laporan CFOFirmLab Anda.'
+                        : 'Your work email and password automatically provision your secure CFOFirmLab Client Document & Report Portal.'}
                     </p>
 
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -645,10 +662,14 @@ export const RetainerPage: React.FC<{ initialSiteConfig?: SiteConfig }> = ({
                       </span>
                       <div>
                         <h2 className="font-heading text-[20px] sm:text-[21px] font-bold text-[#2E434D] leading-tight">
-                          3. Fixed-Fee Engagement Letter &amp; E-Signature
+                          {isId
+                            ? '3. Surat Perikatan Biaya Tetap & E-Signature'
+                            : '3. Fixed-Fee Engagement Letter & E-Signature'}
                         </h2>
                         <p className="text-[13px] text-[#7B858A]">
-                          Transparent SLA, confidentiality, and 30-day cancellation terms
+                          {isId
+                            ? 'Jaminan SLA transparan, kerahasiaan CPA, dan fleksibilitas 30 hari'
+                            : 'Transparent SLA, confidentiality, and 30-day cancellation terms'}
                         </p>
                       </div>
                     </div>
@@ -729,11 +750,13 @@ export const RetainerPage: React.FC<{ initialSiteConfig?: SiteConfig }> = ({
                   <div className="card-elevated p-5 sm:p-7">
                     <div className="flex flex-wrap items-center justify-between gap-2.5 mb-4">
                       <h2 className="font-heading text-[20px] sm:text-[21px] font-bold text-[#2E434D]">
-                        4. Xendit Retainer Payment
+                        {isId ? '4. Pembayaran Retainer via Xendit' : '4. Xendit Retainer Payment'}
                       </h2>
                       <span className="inline-flex items-center gap-1.5 rounded-full bg-[#FFF0F2] border border-[#FFE3E6] px-3 py-1 text-[11.5px] font-bold text-[#DB261E]">
                         <Sparkles className="w-3.5 h-3.5 shrink-0" />
-                        Powered by Xendit Invoices v2 (Sandbox Ready)
+                        {isId
+                          ? 'Didukung Xendit Invoices v2 (Siap Sandbox)'
+                          : 'Powered by Xendit Invoices v2 (Sandbox Ready)'}
                       </span>
                     </div>
 
@@ -782,7 +805,11 @@ export const RetainerPage: React.FC<{ initialSiteConfig?: SiteConfig }> = ({
                         className="btn-pill btn-hero-primary w-full sm:w-auto py-3.5 px-6 disabled:opacity-60"
                       >
                         {submitting
-                          ? 'Creating Xendit Invoice...'
+                          ? isId
+                            ? 'Membuat Invoice Xendit...'
+                            : 'Creating Xendit Invoice...'
+                          : isId
+                          ? `Bayar & Aktifkan (${formatCurrency(dueToday, false, currency)})`
                           : `Pay & Activate (${formatCurrency(dueToday, false, currency)})`}
                         <ArrowRight className="w-4 h-4 shrink-0" />
                       </button>
@@ -794,7 +821,7 @@ export const RetainerPage: React.FC<{ initialSiteConfig?: SiteConfig }> = ({
                 <aside className="lg:col-span-4 lg:sticky lg:top-[100px] space-y-5">
                   <div className="card-elevated p-5 sm:p-6">
                     <div className="text-[12px] font-extrabold uppercase tracking-wider text-[#DB261E] mb-1">
-                      Retainer Summary
+                      {isId ? 'Ringkasan Retainer' : 'Retainer Summary'}
                     </div>
                     <h3 className="font-heading text-[21px] sm:text-[22px] font-bold text-[#2E434D]">
                       {tierObj?.name}
@@ -844,7 +871,7 @@ export const RetainerPage: React.FC<{ initialSiteConfig?: SiteConfig }> = ({
                     <div className="mt-5 pt-4 border-t-2 border-[#E9EBED]">
                       <div className="flex flex-wrap items-baseline justify-between gap-2">
                         <span className="font-heading text-[18px] font-bold text-[#2E434D]">
-                          Due Today
+                          {isId ? 'Total Dibayar Hari Ini' : 'Due Today'}
                         </span>
                         <span className="font-hero text-[22px] sm:text-[24px] font-extrabold text-[#DB261E] break-words">
                           {formatCurrency(dueToday, false, currency)}

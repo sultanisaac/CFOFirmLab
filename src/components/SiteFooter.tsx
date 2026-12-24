@@ -4,6 +4,7 @@ import React, { useState } from 'react';
 import Link from 'next/link';
 import { CheckCircle2, Mail, MapPin, Phone, ShieldCheck, X } from 'lucide-react';
 import { BrandMark } from './BrandMark';
+import { useLanguage } from '../lib/i18n';
 import { useSiteConfig } from '../lib/useSiteConfig';
 import type { SiteConfig } from '../types';
 
@@ -12,6 +13,7 @@ export const SiteFooter: React.FC<{
   siteConfig?: SiteConfig;
 }> = ({ topSurface = 'light', siteConfig }) => {
   const { config: loadedConfig } = useSiteConfig(siteConfig);
+  const { isId } = useLanguage();
   const contact = (siteConfig || loadedConfig).contact;
   const [legalModal, setLegalModal] = useState<'privacy' | 'terms' | null>(null);
 
@@ -28,17 +30,22 @@ export const SiteFooter: React.FC<{
                   <BrandMark size="md" />
                 </Link>
                 <p className="mt-4 text-[14.5px] leading-[1.65] text-[#4B5660]">
-                  Modern fixed-fee Bookkeeping, Tax Strategy &amp; Fractional CFO advisory built for
-                  scaling founders who demand Day-5 financial clarity without opaque hourly billing.
+                  {isId
+                    ? 'Firma konsultan Pajak, Transfer Pricing, Pembukuan Akrual & Fractional CFO modern berbiaya tetap IDR untuk perusahaan PT, PT PMA, dan klien internasional.'
+                    : 'Modern fixed-fee Tax Advisory, Transfer Pricing, Bookkeeping & Fractional CFO advisory built for Indonesian enterprises, PT PMA subsidiaries, and international founders.'}
                 </p>
 
                 <div className="mt-5 inline-flex items-center gap-2.5 rounded-[12px] bg-[#FFF0F2] border border-[#FFE3E6] px-3.5 py-2.5 max-w-full">
                   <CheckCircle2 className="w-5 h-5 text-[#DB261E] shrink-0" />
                   <div className="text-[13px] leading-tight min-w-0">
                     <span className="font-bold text-[#101E32] block">
-                      Licensed CPA &amp; Fractional CFO Firm
+                      {isId ? 'Firma CPA, Pajak & Fractional CFO' : 'Licensed CPA, Tax & Fractional CFO Firm'}
                     </span>
-                    <span className="text-[#4B5660]">AICPA Member · SOC-2 Style Portal Controls</span>
+                    <span className="text-[#4B5660]">
+                      {isId
+                        ? 'Kepatuhan DJP CoreTax · Kontrol Portal Terenkripsi'
+                        : 'Indonesian DGT CoreTax · Encrypted Portal Controls'}
+                    </span>
                   </div>
                 </div>
 
@@ -64,7 +71,7 @@ export const SiteFooter: React.FC<{
               {/* Zone 2: Offices & Advisory Desk (Live CMS) */}
               <div className="lg:col-span-3 lg:px-6 lg:border-r lg:border-[#E9EBED]">
                 <h3 className="font-heading text-[18px] font-bold text-[#2E434D] mb-4">
-                  Advisory Offices
+                  {isId ? 'Kantor & Kontak' : 'Advisory Offices'}
                 </h3>
                 <ul className="space-y-3.5 text-[14.5px] text-[#4B5660]">
                   <li className="flex items-start gap-2.5">
@@ -92,9 +99,11 @@ export const SiteFooter: React.FC<{
                 <div className="mt-5 p-3 rounded-[12px] bg-[#F7F7F7] border border-[#EEEEEE] text-[13px] text-[#4B5660]">
                   <span className="font-bold text-[#2E434D] flex items-center gap-1.5">
                     <ShieldCheck className="w-4 h-4 text-[#DB261E] shrink-0" />
-                    Zero Hourly Surprise Guarantee
+                    {isId ? 'Jaminan Tanpa Tagihan Per Jam' : 'Zero Hourly Surprise Guarantee'}
                   </span>
-                  All tiers include fixed monthly pricing with 30-day notice flexibility.
+                  {isId
+                    ? 'Seluruh paket berbiaya tetap IDR bulanan dengan fleksibilitas pemberitahuan 30 hari.'
+                    : 'All tiers include fixed monthly IDR pricing with 30-day notice flexibility.'}
                 </div>
               </div>
 
@@ -102,27 +111,32 @@ export const SiteFooter: React.FC<{
               <div className="lg:col-span-5 lg:pl-6 grid grid-cols-2 sm:grid-cols-3 gap-6">
                 <div>
                   <h4 className="font-heading text-[16px] font-bold text-[#2E434D] mb-3.5">
-                    Services
+                    {isId ? 'Layanan' : 'Services'}
                   </h4>
                   <ul className="space-y-2.5 text-[14px] text-[#4B5660]">
                     <li>
-                      <Link href="/#bookkeeping" className="hover:text-[#DB261E] transition-colors">
-                        Monthly Bookkeeping
+                      <Link href="/services#tax-advisory" className="hover:text-[#DB261E] transition-colors">
+                        {isId ? 'Konsultasi Pajak' : 'Tax Advisory Services'}
                       </Link>
                     </li>
                     <li>
-                      <Link href="/#tax-strategy" className="hover:text-[#DB261E] transition-colors">
-                        Proactive Tax Strategy
+                      <Link href="/services#transfer-pricing" className="hover:text-[#DB261E] transition-colors">
+                        {isId ? 'Transfer Pricing' : 'Transfer Pricing Services'}
                       </Link>
                     </li>
                     <li>
-                      <Link href="/#fractional-cfo" className="hover:text-[#DB261E] transition-colors">
-                        Fractional CFO
+                      <Link href="/services#private-client" className="hover:text-[#DB261E] transition-colors">
+                        {isId ? 'Klien Privat' : 'Private Client Services'}
                       </Link>
                     </li>
                     <li>
-                      <Link href="/#pricing" className="hover:text-[#DB261E] transition-colors">
-                        Catch-Up &amp; Tax Studies
+                      <Link href="/services#tax-compliance" className="hover:text-[#DB261E] transition-colors">
+                        {isId ? 'Kepatuhan Pajak' : 'Tax Compliance Services'}
+                      </Link>
+                    </li>
+                    <li>
+                      <Link href="/services" className="hover:text-[#DB261E] transition-colors font-semibold text-[#2E434D]">
+                        {isId ? 'Semua Layanan →' : 'All Services →'}
                       </Link>
                     </li>
                   </ul>
@@ -130,27 +144,27 @@ export const SiteFooter: React.FC<{
 
                 <div>
                   <h4 className="font-heading text-[16px] font-bold text-[#2E434D] mb-3.5">
-                    Client Funnel
+                    {isId ? 'Platform Klien' : 'Client Funnel'}
                   </h4>
                   <ul className="space-y-2.5 text-[14px] text-[#4B5660]">
                     <li>
                       <Link href="/#pricing" className="hover:text-[#DB261E] transition-colors">
-                        Pricing Tiers
+                        {isId ? 'Paket & Harga IDR' : 'Pricing Tiers'}
                       </Link>
                     </li>
                     <li>
                       <Link href="/book" className="hover:text-[#DB261E] transition-colors">
-                        Discovery Booking
+                        {isId ? 'Jadwalkan Konsultasi' : 'Discovery Booking'}
                       </Link>
                     </li>
                     <li>
                       <Link href="/retainer" className="hover:text-[#DB261E] transition-colors">
-                        Retainer Checkout
+                        {isId ? 'Checkout Retainer' : 'Retainer Checkout'}
                       </Link>
                     </li>
                     <li>
                       <Link href="/portal" className="hover:text-[#DB261E] transition-colors font-semibold text-[#DB261E]">
-                        Client Portal →
+                        {isId ? 'Portal Klien →' : 'Client Portal →'}
                       </Link>
                     </li>
                     <li>
@@ -163,22 +177,27 @@ export const SiteFooter: React.FC<{
 
                 <div className="col-span-2 sm:col-span-1">
                   <h4 className="font-heading text-[16px] font-bold text-[#2E434D] mb-3.5">
-                    Resources
+                    {isId ? 'Perusahaan' : 'Company'}
                   </h4>
                   <ul className="space-y-2.5 text-[14px] text-[#4B5660]">
                     <li>
-                      <Link href="/#how-it-works" className="hover:text-[#DB261E] transition-colors">
-                        How It Works
+                      <Link href="/about" className="hover:text-[#DB261E] transition-colors">
+                        {isId ? 'Tentang Kami' : 'About Us'}
                       </Link>
                     </li>
                     <li>
-                      <Link href="/#faq" className="hover:text-[#DB261E] transition-colors">
-                        Common Questions
+                      <Link href="/how-it-works" className="hover:text-[#DB261E] transition-colors">
+                        {isId ? 'Cara Kerja' : 'How It Works'}
+                      </Link>
+                    </li>
+                    <li>
+                      <Link href="/faq" className="hover:text-[#DB261E] transition-colors">
+                        {isId ? 'Pertanyaan Umum (FAQ)' : 'FAQ Library'}
                       </Link>
                     </li>
                     <li>
                       <Link href="/portal/login" className="hover:text-[#DB261E] transition-colors">
-                        Demo Portal Workspace
+                        {isId ? 'Demo Portal Klien' : 'Demo Portal Workspace'}
                       </Link>
                     </li>
                     <li>
@@ -187,7 +206,7 @@ export const SiteFooter: React.FC<{
                         onClick={() => setLegalModal('privacy')}
                         className="hover:text-[#DB261E] transition-colors text-left"
                       >
-                        Security &amp; Privacy
+                        {isId ? 'Keamanan & Privasi' : 'Security & Privacy'}
                       </button>
                     </li>
                   </ul>
@@ -197,21 +216,24 @@ export const SiteFooter: React.FC<{
 
             {/* Bottom Legal Bar */}
             <div className="pt-6 flex flex-col sm:flex-row items-center justify-between gap-3 text-[13.5px] text-[#7B858A] text-center sm:text-left">
-              <div suppressHydrationWarning>© {new Date().getFullYear()} CFOFirmLab Advisory LLC. All rights reserved.</div>
+              <div suppressHydrationWarning>
+                © {new Date().getFullYear()} CFOFirmLab Advisory.{' '}
+                {isId ? 'Seluruh hak cipta dilindungi.' : 'All rights reserved.'}
+              </div>
               <div className="flex items-center gap-5">
                 <button
                   type="button"
                   onClick={() => setLegalModal('terms')}
                   className="hover:text-[#DB261E] transition-colors"
                 >
-                  Engagement Terms
+                  {isId ? 'Ketentuan Perikatan' : 'Engagement Terms'}
                 </button>
                 <button
                   type="button"
                   onClick={() => setLegalModal('privacy')}
                   className="hover:text-[#DB261E] transition-colors"
                 >
-                  Privacy &amp; Data Security
+                  {isId ? 'Privasi & Keamanan Data' : 'Privacy & Data Security'}
                 </button>
               </div>
             </div>
@@ -224,7 +246,13 @@ export const SiteFooter: React.FC<{
           <div className="bg-white rounded-[20px] max-w-lg w-full border border-[#E9EBED] shadow-2xl p-5 sm:p-6">
             <div className="flex items-center justify-between pb-3 border-b border-[#E9EBED]">
               <h3 className="font-heading text-[20px] sm:text-[22px] font-bold text-[#2E434D]">
-                {legalModal === 'privacy' ? 'Privacy & Data Security' : 'Fixed-Fee Engagement Terms'}
+                {legalModal === 'privacy'
+                  ? isId
+                    ? 'Privasi & Keamanan Data'
+                    : 'Privacy & Data Security'
+                  : isId
+                  ? 'Ketentuan Perikatan Biaya Tetap'
+                  : 'Fixed-Fee Engagement Terms'}
               </h3>
               <button
                 type="button"
@@ -236,24 +264,52 @@ export const SiteFooter: React.FC<{
             </div>
             <div className="mt-4 space-y-3 text-[14.5px] leading-relaxed text-[#4B5660]">
               {legalModal === 'privacy' ? (
+                isId ? (
+                  <>
+                    <p>
+                      CFOFirmLab melindungi seluruh laporan keuangan, SPT pajak, TP Doc, dan daftar
+                      gaji yang diunggah dengan penyimpanan terenkripsi, ruang kerja terisolasi per
+                      entitas klien, serta standar kerahasiaan ketat setara firma CPA.
+                    </p>
+                    <p>
+                      Kami tidak pernah menjual atau membagikan data finansial klien kepada pihak
+                      ketiga. Klien memegang 100% kepemilikan atas akun QuickBooks, Xero, Jurnal,
+                      dan seluruh berkas di Document Vault.
+                    </p>
+                  </>
+                ) : (
+                  <>
+                    <p>
+                      CFOFirmLab protects all uploaded financial statements, tax returns, TP Docs,
+                      and payroll registers with encrypted storage, isolated client workspace
+                      permissions, and strict CPA confidentiality standards.
+                    </p>
+                    <p>
+                      We never sell or share client financial data with third parties. Clients
+                      retain 100% ownership of their QuickBooks Online, Xero, Jurnal, and Document
+                      Vault files at all times.
+                    </p>
+                  </>
+                )
+              ) : isId ? (
                 <>
                   <p>
-                    CFOFirmLab protects all uploaded financial statements, tax returns, and payroll
-                    registers with encrypted storage, isolated client workspace permissions, and
-                    strict CPA confidentiality standards.
+                    Seluruh retainer CFOFirmLab beroperasi dengan biaya tetap bulanan atau kuartalan
+                    dalam IDR tanpa tagihan per jam tersembunyi. Deliverable dan jaminan SLA tutup
+                    buku (Hari ke-10 untuk Core, Hari ke-5 untuk Growth dan Fractional CFO)
+                    tercantum jelas dalam surat perikatan digital Anda.
                   </p>
                   <p>
-                    We never sell or share client financial data with third parties. Clients retain
-                    100% ownership of their QuickBooks Online, Xero, Jurnal, and Document Vault files
-                    at all times.
+                    Anda dapat meningkatkan paket, menyesuaikan lingkup, atau menghentikan retainer
+                    kapan saja dengan pemberitahuan tertulis 30 hari di dalam Portal Klien.
                   </p>
                 </>
               ) : (
                 <>
                   <p>
-                    All CFOFirmLab retainers operate on transparent fixed monthly or quarterly fees
-                    with zero surprise hourly billing. Deliverables and close SLAs (Day 10 for Core,
-                    Day 5 for Growth and Fractional CFO) are documented in your signed digital
+                    All CFOFirmLab retainers operate on transparent fixed monthly or quarterly IDR
+                    fees with zero surprise hourly billing. Deliverables and close SLAs (Day 10 for
+                    Core, Day 5 for Growth and Fractional CFO) are documented in your signed digital
                     engagement letter.
                   </p>
                   <p>
@@ -269,7 +325,7 @@ export const SiteFooter: React.FC<{
                 onClick={() => setLegalModal(null)}
                 className="btn-pill btn-section-primary"
               >
-                Close
+                {isId ? 'Tutup' : 'Close'}
               </button>
             </div>
           </div>

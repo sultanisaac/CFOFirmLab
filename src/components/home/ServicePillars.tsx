@@ -21,39 +21,10 @@ import {
   TrendingUp,
 } from 'lucide-react';
 import { BrandIcon, NotchedAdvisorFrame, RedCheckBullet, SectionHeading } from '../BrandMark';
+import { useLanguage } from '../../lib/i18n';
+import { HOME_COPY } from '../../lib/translations';
 
-const WHY_CARDS = [
-  {
-    icon: Receipt,
-    title: '100% Fixed Monthly Fees',
-    body: 'Predictable monthly or quarterly pricing in IDR scoped upfront. Never pay hourly fees for a quick tax email or close question.',
-  },
-  {
-    icon: Award,
-    title: 'CPA & Fractional CFO Led',
-    body: 'Every client pod pairs licensed CPAs, senior accrual bookkeepers, and strategic Fractional CFOs under one roof.',
-  },
-  {
-    icon: Lock,
-    title: 'SOC-2 Style Portal Security',
-    body: 'Bank-grade encrypted document storage, role-isolated workspaces, and clean audit trails for lenders and investors.',
-  },
-  {
-    icon: Cloud,
-    title: 'Cloud-Native Tech Stack',
-    body: 'Seamless integrations across QuickBooks Online, Xero, Jurnal.id, Stripe, Xendit, Gusto, Ramp, and Bill.com.',
-  },
-  {
-    icon: CalendarClock,
-    title: 'Guaranteed Day-5 Close',
-    body: 'Growth & Fractional CFO clients receive closed accrual P&L, Balance Sheet, and Cash Flow statements by the 5th business day.',
-  },
-  {
-    icon: FileBarChart2,
-    title: 'Real-Time Reports & Vault',
-    body: 'Interactive KPI charts, downloadable CSV statements, tax compliance calendar, and advisor chat inside one portal.',
-  },
-];
+const WHY_ICONS = [Receipt, Award, Lock, Cloud, CalendarClock, FileBarChart2];
 
 const INDUSTRIES = [
   { name: 'SaaS & Tech', icon: Cpu },
@@ -74,6 +45,10 @@ const MINI_BARS = [
 ];
 
 export const ServicePillars: React.FC = () => {
+  const { lang, isId } = useLanguage();
+  const whyCopy = HOME_COPY[lang].whyUs;
+  const pCopy = HOME_COPY[lang].pillars;
+
   const [activePillar, setActivePillar] = useState<'bookkeeping' | 'tax-strategy' | 'fractional-cfo'>(
     'bookkeeping'
   );
@@ -90,15 +65,15 @@ export const ServicePillars: React.FC = () => {
       <section className="bg-white py-16 md:py-24">
         <div className="max-w-[1260px] mx-auto px-4 sm:px-6 lg:px-8">
           <SectionHeading
-            eyebrow="WHY CFOFIRMLAB"
-            prefix="Smart Financial Operations with "
-            highlight="CFOFirmLab"
-            subtitle="Built from the ground up to replace fragmented bookkeepers, reactive April tax filers, and disconnected spreadsheets."
+            eyebrow={whyCopy.eyebrow}
+            prefix={whyCopy.prefix}
+            highlight={whyCopy.highlight}
+            subtitle={whyCopy.subtitle}
           />
 
           <div className="mt-10 sm:mt-12 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5 sm:gap-6">
-            {WHY_CARDS.map((item) => {
-              const Icon = item.icon;
+            {whyCopy.cards.map((item, idx) => {
+              const Icon = WHY_ICONS[idx % WHY_ICONS.length];
               return (
                 <div
                   key={item.title}
@@ -123,13 +98,13 @@ export const ServicePillars: React.FC = () => {
       {/* Band 8: Service Pillar 1: Bookkeeping & Monthly Close (#F5F5F5) */}
       <section id="bookkeeping" className="bg-[#F5F5F5] py-16 md:py-24 scroll-mt-[84px]">
         <div className="max-w-[1260px] mx-auto px-4 sm:px-6 lg:px-8">
-          {/* Sticky Floating Pill Sub-Nav */}
+          {/* Floating Pill Sub-Nav */}
           <div className="flex justify-center mb-10 sm:mb-14">
             <div className="inline-flex flex-wrap items-center justify-center gap-1.5 bg-white p-1.5 rounded-[18px] sm:rounded-full border border-[#E9EBED] shadow-[0_10px_28px_rgba(46,67,77,0.08)] max-w-full">
               {[
-                { id: 'bookkeeping' as const, label: 'Bookkeeping' },
-                { id: 'tax-strategy' as const, label: 'Tax Strategy' },
-                { id: 'fractional-cfo' as const, label: 'Fractional CFO' },
+                { id: 'bookkeeping' as const, label: pCopy.tabs[0] },
+                { id: 'tax-strategy' as const, label: pCopy.tabs[1] },
+                { id: 'fractional-cfo' as const, label: pCopy.tabs[2] },
               ].map((pill) => (
                 <button
                   key={pill.id}
@@ -152,34 +127,25 @@ export const ServicePillars: React.FC = () => {
             <div className="lg:col-span-6">
               <SectionHeading
                 align="left"
-                eyebrow="PILLAR 01 · BOOKKEEPING & MONTHLY CLOSE"
-                prefix="Audit-Ready Accrual Books "
-                highlight="Closed by Day 5"
-                subtitle="We transform messy feeds across banks, payment gateways, payroll, and corporate cards into accrual financial statements you can trust for board meetings and tax filings."
+                eyebrow={pCopy.p1Eyebrow}
+                prefix={pCopy.p1Prefix}
+                highlight={pCopy.p1Highlight}
+                subtitle={pCopy.p1Sub}
               />
 
               <ul className="mt-6 space-y-3">
-                <RedCheckBullet>
-                  Full accrual bookkeeping in QuickBooks Online, Xero, or Jurnal with deferred revenue and prepaid schedules
-                </RedCheckBullet>
-                <RedCheckBullet>
-                  Daily automated feed monitoring across BCA, Mandiri, Mercury, Stripe, Xendit, and payroll providers
-                </RedCheckBullet>
-                <RedCheckBullet>
-                  Multi-step CPA quality control review and flux analysis before every monthly package publishes
-                </RedCheckBullet>
-                <RedCheckBullet>
-                  Clean P&amp;L, Balance Sheet, and Statement of Cash Flows delivered right inside your portal
-                </RedCheckBullet>
+                {pCopy.p1Bullets.map((b) => (
+                  <RedCheckBullet key={b}>{b}</RedCheckBullet>
+                ))}
               </ul>
 
               <div className="mt-7 sm:mt-8 flex flex-col sm:flex-row sm:flex-wrap items-stretch sm:items-center gap-3">
                 <a href="#pricing" className="btn-pill btn-section-primary w-full sm:w-auto">
-                  See Bookkeeping Tiers
+                  {pCopy.p1Primary}
                   <ArrowRight className="w-4 h-4 shrink-0" />
                 </a>
                 <Link href="/book?tier=core" className="btn-pill btn-section-secondary w-full sm:w-auto">
-                  Book Discovery Call
+                  {pCopy.p1Secondary}
                 </Link>
               </div>
             </div>
@@ -191,13 +157,13 @@ export const ServicePillars: React.FC = () => {
                 imageAlt="CFOFirmLab Senior CPA Bookkeeper reviewing monthly accrual reconciliation"
                 topBadge={{
                   icon: <CalendarClock className="w-4 h-4 sm:w-5 sm:h-5" />,
-                  value: 'Day 5 Close',
-                  label: 'Guaranteed Monthly SLA',
+                  value: isId ? 'Tutup Hari ke-5' : 'Day 5 Close',
+                  label: isId ? 'Jaminan SLA Bulanan' : 'Guaranteed Monthly SLA',
                 }}
                 bottomBadge={{
                   icon: <CheckCircle2 className="w-4 h-4 sm:w-5 sm:h-5" />,
-                  value: '99.9% Accuracy',
-                  label: 'CPA-Reviewed Tie-Outs',
+                  value: isId ? 'Akurasi 99,9%' : '99.9% Accuracy',
+                  label: isId ? 'Review Berjenjang CPA' : 'CPA-Reviewed Tie-Outs',
                 }}
               />
             </div>
@@ -221,39 +187,48 @@ export const ServicePillars: React.FC = () => {
                     <div className="flex flex-wrap items-center justify-between gap-2 pb-4 border-b border-[#F1F3F5]">
                       <div>
                         <span className="text-[11px] font-extrabold uppercase tracking-wider text-[#DB261E]">
-                          YEAR-ROUND TAX ARCHITECTURE
+                          {isId ? 'ARSITEKTUR PAJAK SEPANJANG TAHUN' : 'YEAR-ROUND TAX ARCHITECTURE'}
                         </span>
                         <h3 className="font-heading text-[19px] sm:text-[21px] font-bold text-[#101E32]">
-                          Sample Rp 24B SMB Tax Savings
+                          {isId ? 'Simulasi Efisiensi Pajak Rp 24M' : 'Sample Rp 24B SMB Tax Savings'}
                         </h3>
                       </div>
                       <span className="rounded-full bg-[#DCFCE7] text-[#15803D] text-[12px] font-extrabold px-3 py-1">
-                        Rp 426M Saved
+                        {isId ? 'Hemat Rp 426 Jt' : 'Rp 426M Saved'}
                       </span>
                     </div>
 
                     <div className="mt-5 space-y-4">
                       {[
                         {
-                          label: 'Entity & Executive Compensation Optimization',
-                          saving: 'Rp 184M',
+                          label: isId
+                            ? 'Optimasi Struktur Entitas & Kompensasi Direksi'
+                            : 'Entity & Executive Compensation Optimization',
+                          saving: isId ? 'Rp 184 Jt' : 'Rp 184M',
                           pct: '84%',
                         },
                         {
-                          label: 'Quarterly Tax Projection & Allowance Strategy',
-                          saving: 'Rp 142M',
+                          label: isId
+                            ? 'Proyeksi Pajak Kuartalan & Strategi Beban Fiskal'
+                            : 'Quarterly Tax Projection & Allowance Strategy',
+                          saving: isId ? 'Rp 142 Jt' : 'Rp 142M',
                           pct: '68%',
                         },
                         {
-                          label: 'Employee Benefit & Tax Incentive Capture',
-                          saving: 'Rp 100M',
+                          label: isId
+                            ? 'Insentif Pajak & Dokumentasi Transfer Pricing'
+                            : 'Employee Benefit & Tax Incentive Capture',
+                          saving: isId ? 'Rp 100 Jt' : 'Rp 100M',
                           pct: '52%',
                         },
                       ].map((row) => (
                         <div key={row.label}>
                           <div className="flex items-center justify-between gap-2 text-[13px] sm:text-[13.5px] font-bold text-[#2E434D] mb-1.5">
                             <span>{row.label}</span>
-                            <span className="text-[#DB261E] shrink-0">{row.saving}/yr</span>
+                            <span className="text-[#DB261E] shrink-0">
+                              {row.saving}
+                              {isId ? '/thn' : '/yr'}
+                            </span>
                           </div>
                           <div className="h-2.5 rounded-full bg-[#F5F5F5] overflow-hidden">
                             <div
@@ -269,8 +244,14 @@ export const ServicePillars: React.FC = () => {
                       <div className="flex items-center gap-2.5">
                         <BrandIcon className="w-8 h-8" />
                         <div className="text-[12.5px] leading-tight">
-                          <div className="font-bold text-[#101E32]">Quarterly Estimated Vouchers</div>
-                          <div className="text-[#7B858A]">Prepared &amp; tracked inside your Portal</div>
+                          <div className="font-bold text-[#101E32]">
+                            {isId ? 'Kalender SPT & e-Billing Kuartalan' : 'Quarterly Estimated Vouchers'}
+                          </div>
+                          <div className="text-[#7B858A]">
+                            {isId
+                              ? 'Disiapkan & dipantau langsung di Portal'
+                              : 'Prepared & tracked inside your Portal'}
+                          </div>
                         </div>
                       </div>
                       <span className="text-[11.5px] font-bold text-[#2E434D] bg-[#F5F5F5] px-2.5 py-1 rounded-full">
@@ -286,28 +267,22 @@ export const ServicePillars: React.FC = () => {
             <div className="lg:col-span-6 order-1 lg:order-2">
               <SectionHeading
                 align="left"
-                eyebrow="PILLAR 02 · PROACTIVE TAX STRATEGY"
-                prefix="Proactive Tax Planning Across "
-                highlight="High-Growth Industries"
-                subtitle="We do not wait until year-end to review your numbers. Your Tax CPA reviews your live monthly books every quarter to reduce tax liability legally and eliminate cash-flow shocks."
+                eyebrow={pCopy.p2Eyebrow}
+                prefix={pCopy.p2Prefix}
+                highlight={pCopy.p2Highlight}
+                subtitle={pCopy.p2Sub}
               />
 
               <ul className="mt-6 space-y-3">
-                <RedCheckBullet>
-                  Entity optimization (PT, PT PMA, CV, and international holding structures) with quarterly tax projections
-                </RedCheckBullet>
-                <RedCheckBullet>
-                  Annual corporate tax returns, monthly withholding compliance, and VAT filings included in Growth and CFO tiers
-                </RedCheckBullet>
-                <RedCheckBullet>
-                  Dedicated corporate tax optimization studies and multi-branch compliance monitoring
-                </RedCheckBullet>
+                {pCopy.p2Bullets.map((b) => (
+                  <RedCheckBullet key={b}>{b}</RedCheckBullet>
+                ))}
               </ul>
 
               {/* 3x2 White Industry Chip Grid */}
               <div className="mt-7">
                 <div className="text-[12px] font-extrabold uppercase tracking-wider text-[#7B858A] mb-3">
-                  Specialized Vertical Playbooks
+                  {pCopy.p2Verticals}
                 </div>
                 <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5 sm:gap-3">
                   {INDUSTRIES.map((ind) => {
@@ -330,12 +305,12 @@ export const ServicePillars: React.FC = () => {
               </div>
 
               <div className="mt-7 sm:mt-8 flex flex-col sm:flex-row sm:flex-wrap items-stretch sm:items-center gap-3">
-                <Link href="/book?tier=growth" className="btn-pill btn-section-primary w-full sm:w-auto">
-                  Book Tax Diagnostic
+                <Link href="/services#tax-advisory" className="btn-pill btn-section-primary w-full sm:w-auto">
+                  {pCopy.p2Primary}
                   <ArrowRight className="w-4 h-4 shrink-0" />
                 </Link>
-                <Link href="/retainer?tier=growth" className="btn-pill btn-section-secondary w-full sm:w-auto">
-                  Start Growth + Tax Tier
+                <Link href="/book?tier=growth" className="btn-pill btn-section-secondary w-full sm:w-auto">
+                  {pCopy.p2Secondary}
                 </Link>
               </div>
             </div>
@@ -351,34 +326,25 @@ export const ServicePillars: React.FC = () => {
             <div className="lg:col-span-5">
               <SectionHeading
                 align="left"
-                eyebrow="PILLAR 03 · FRACTIONAL CFO & LIVE PORTAL"
-                prefix="Executive CFO Visibility in Your "
-                highlight="Live Financial Portal"
-                subtitle="Turn historical accounting into forward-looking decisions. Review cash runway, hiring scenarios, board decks, and advisor messages anytime inside your dedicated CFOFirmLab portal."
+                eyebrow={pCopy.p3Eyebrow}
+                prefix={pCopy.p3Prefix}
+                highlight={pCopy.p3Highlight}
+                subtitle={pCopy.p3Sub}
               />
 
               <ul className="mt-6 space-y-3">
-                <RedCheckBullet>
-                  Rolling 13-week cash flow &amp; 3-year driver-based operating models updated monthly
-                </RedCheckBullet>
-                <RedCheckBullet>
-                  Monthly executive board deck &amp; 60-minute strategy session with your Fractional CFO
-                </RedCheckBullet>
-                <RedCheckBullet>
-                  Interactive Client Document &amp; Report Portal with 1-click CSV exports &amp; secure vault
-                </RedCheckBullet>
-                <RedCheckBullet>
-                  Fundraising, credit facility, and M&amp;A data room readiness built in from Day 1
-                </RedCheckBullet>
+                {pCopy.p3Bullets.map((b) => (
+                  <RedCheckBullet key={b}>{b}</RedCheckBullet>
+                ))}
               </ul>
 
               <div className="mt-7 sm:mt-8 flex flex-col sm:flex-row sm:flex-wrap items-stretch sm:items-center gap-3">
                 <Link href="/portal" className="btn-pill btn-section-primary w-full sm:w-auto">
-                  Explore Demo Portal
+                  {pCopy.p3Primary}
                   <ArrowRight className="w-4 h-4 shrink-0" />
                 </Link>
                 <Link href="/book?tier=cfo" className="btn-pill btn-section-secondary w-full sm:w-auto">
-                  Book CFO Scope Call
+                  {pCopy.p3Secondary}
                 </Link>
               </div>
             </div>
@@ -386,7 +352,6 @@ export const ServicePillars: React.FC = () => {
             {/* Right Interactive Live Mini-Preview Card of the CFOFirmLab Client Portal */}
             <div className="lg:col-span-7">
               <div className="card-elevated overflow-hidden">
-                {/* Mini Portal Top Chrome */}
                 <div className="bg-white border-b border-[#E9EBED] px-4 sm:px-5 py-3.5 flex flex-wrap items-center justify-between gap-2.5">
                   <div className="flex items-center gap-2.5 min-w-0">
                     <BrandIcon className="w-7 h-7" />
@@ -394,7 +359,9 @@ export const ServicePillars: React.FC = () => {
                       <div className="font-heading text-[14.5px] sm:text-[15px] font-bold text-[#101E32] truncate">
                         Apex Studio LLC <span className="text-[#7B858A] font-normal">· PT PMA</span>
                       </div>
-                      <div className="text-[11.5px] text-[#7B858A]">CFOFirmLab Client Portal Preview</div>
+                      <div className="text-[11.5px] text-[#7B858A]">
+                        {isId ? 'Pratinjau Portal Klien CFOFirmLab' : 'CFOFirmLab Client Portal Preview'}
+                      </div>
                     </div>
                   </div>
                   <div className="flex flex-wrap items-center gap-1.5">
@@ -402,47 +369,60 @@ export const ServicePillars: React.FC = () => {
                       Fractional CFO Tier
                     </span>
                     <span className="rounded-full bg-[#DCFCE7] text-[#15803D] text-[11px] font-bold px-2.5 py-0.5">
-                      Day-5 Close Complete
+                      {isId ? 'Tutup Hari ke-5 Selesai' : 'Day-5 Close Complete'}
                     </span>
                   </div>
                 </div>
 
-                {/* Mini Portal Canvas */}
                 <div className="bg-[#F8FAFD] p-4 sm:p-5">
-                  {/* 3 KPI Strip */}
                   <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                     <div className="bg-white rounded-[14px] border border-[#E9EBED] p-3.5">
-                      <div className="text-[11px] font-bold text-[#7B858A] uppercase">Monthly Revenue</div>
+                      <div className="text-[11px] font-bold text-[#7B858A] uppercase">
+                        {isId ? 'Pendapatan Bulanan' : 'Monthly Revenue'}
+                      </div>
                       <div className="mt-1 font-hero text-[20px] font-extrabold text-[#101E32]">Rp 1,85B</div>
                       <div className="text-[12px] font-bold text-[#15803D] mt-0.5">+12.4% MoM</div>
                     </div>
                     <div className="bg-white rounded-[14px] border border-[#E9EBED] p-3.5">
-                      <div className="text-[11px] font-bold text-[#7B858A] uppercase">Net Income</div>
+                      <div className="text-[11px] font-bold text-[#7B858A] uppercase">
+                        {isId ? 'Laba Bersih' : 'Net Income'}
+                      </div>
                       <div className="mt-1 font-hero text-[20px] font-extrabold text-[#101E32]">Rp 482M</div>
-                      <div className="text-[12px] font-bold text-[#2E434D] mt-0.5">26.1% Net Margin</div>
+                      <div className="text-[12px] font-bold text-[#2E434D] mt-0.5">
+                        {isId ? 'Margin Bersih 26,1%' : '26.1% Net Margin'}
+                      </div>
                     </div>
                     <div className="bg-white rounded-[14px] border border-[#E9EBED] p-3.5">
-                      <div className="text-[11px] font-bold text-[#7B858A] uppercase">Cash &amp; Runway</div>
-                      <div className="mt-1 font-hero text-[20px] font-extrabold text-[#DB261E]">18.4 Mo</div>
-                      <div className="text-[12px] font-bold text-[#4B5660] mt-0.5">Rp 6,43B Cash Balance</div>
+                      <div className="text-[11px] font-bold text-[#7B858A] uppercase">
+                        {isId ? 'Kas & Runway' : 'Cash & Runway'}
+                      </div>
+                      <div className="mt-1 font-hero text-[20px] font-extrabold text-[#DB261E]">
+                        {isId ? '18,4 Bln' : '18.4 Mo'}
+                      </div>
+                      <div className="text-[12px] font-bold text-[#4B5660] mt-0.5">
+                        {isId ? 'Saldo Kas Rp 6,43B' : 'Rp 6,43B Cash Balance'}
+                      </div>
                     </div>
                   </div>
 
-                  {/* Mini Revenue vs Net Income Sparkline Chart */}
                   <div className="mt-4 bg-white rounded-[14px] border border-[#E9EBED] p-4">
                     <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
                       <div className="flex items-center gap-2">
                         <TrendingUp className="w-4 h-4 text-[#DB261E] shrink-0" />
                         <span className="font-heading text-[14.5px] sm:text-[15px] font-bold text-[#2E434D]">
-                          6-Month Revenue &amp; Operating Profit Trend
+                          {isId
+                            ? 'Tren Pendapatan & Laba Operasi 6 Bulan'
+                            : '6-Month Revenue & Operating Profit Trend'}
                         </span>
                       </div>
                       <div className="flex items-center gap-3 text-[11.5px] font-semibold text-[#7B858A]">
                         <span className="inline-flex items-center gap-1">
-                          <span className="w-2.5 h-2.5 rounded-sm bg-[#101E32]" /> Revenue
+                          <span className="w-2.5 h-2.5 rounded-sm bg-[#101E32]" />
+                          {isId ? 'Pendapatan' : 'Revenue'}
                         </span>
                         <span className="inline-flex items-center gap-1">
-                          <span className="w-2.5 h-2.5 rounded-sm bg-[#DB261E]" /> Net Income
+                          <span className="w-2.5 h-2.5 rounded-sm bg-[#DB261E]" />
+                          {isId ? 'Laba Bersih' : 'Net Income'}
                         </span>
                       </div>
                     </div>
@@ -465,19 +445,16 @@ export const ServicePillars: React.FC = () => {
                     </div>
                   </div>
 
-                  {/* Mini Footer CTA inside Preview */}
                   <div className="mt-4 flex flex-col sm:flex-row items-center justify-between gap-3 bg-white rounded-[14px] border border-[#E9EBED] px-4 py-3">
                     <div className="flex items-center gap-2.5 text-[13px] text-[#4B5660]">
                       <ShieldCheck className="w-5 h-5 text-[#DB261E] shrink-0" />
-                      <span>
-                        Includes <strong className="text-[#2E434D]">Reports Viewer, CSV Export &amp; Document Vault</strong>
-                      </span>
+                      <span className="font-semibold text-[#2E434D]">{pCopy.previewFooter}</span>
                     </div>
                     <Link
                       href="/portal/login"
                       className="btn-pill btn-header-solid text-[13px] py-2 px-4 w-full sm:w-auto"
                     >
-                      Launch Live Portal
+                      {pCopy.launchPortal}
                       <ArrowRight className="w-3.5 h-3.5 shrink-0" />
                     </Link>
                   </div>

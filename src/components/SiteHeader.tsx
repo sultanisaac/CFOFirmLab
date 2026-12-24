@@ -6,18 +6,33 @@ import { usePathname, useRouter } from 'next/navigation';
 import {
   ArrowRight,
   BarChart3,
-  BookOpen,
   ChevronDown,
+  FileCheck2,
+  Globe2,
   Menu,
+  Scale,
   ShieldCheck,
-  TrendingUp,
+  UserCheck,
   X,
 } from 'lucide-react';
 import { BrandMark } from './BrandMark';
+import { LanguageToggle } from './LanguageToggle';
+import { useLanguage } from '../lib/i18n';
+import { NAV_COPY } from '../lib/translations';
+
+const SERVICE_ICONS: Record<string, React.ComponentType<{ className?: string }>> = {
+  'tax-advisory': ShieldCheck,
+  'transfer-pricing': Scale,
+  'private-client': UserCheck,
+  'tax-compliance': FileCheck2,
+};
 
 export const SiteHeader: React.FC = () => {
   const pathname = usePathname();
   const router = useRouter();
+  const { lang } = useLanguage();
+  const nav = NAV_COPY[lang];
+
   const [servicesOpen, setServicesOpen] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
   const [activeHash, setActiveHash] = useState('');
@@ -39,7 +54,7 @@ export const SiteHeader: React.FC = () => {
     return () => document.removeEventListener('mousedown', handleOutside);
   }, []);
 
-  const handleSectionLink = (hash: string) => {
+  const handleHomeSectionLink = (hash: string) => {
     setServicesOpen(false);
     setMobileOpen(false);
     if (pathname !== '/') {
@@ -55,51 +70,57 @@ export const SiteHeader: React.FC = () => {
     }
   };
 
-  const isHomeActive = pathname === '/' && !activeHash;
-  const isServicesActive =
-    pathname === '/' &&
-    ['#bookkeeping', '#tax-strategy', '#fractional-cfo'].includes(activeHash);
+  const isHomeActive = pathname === '/' && activeHash !== '#pricing';
+  const isServicesActive = pathname === '/services';
+  const isAboutActive = pathname === '/about';
+  const isHowActive = pathname === '/how-it-works';
   const isPricingActive = pathname === '/' && activeHash === '#pricing';
-  const isHowActive = pathname === '/' && activeHash === '#how-it-works';
-  const isFaqActive = pathname === '/' && activeHash === '#faq';
+  const isFaqActive = pathname === '/faq';
 
   const navLinkClass = (active: boolean) =>
-    `relative font-nav text-[16px] font-semibold px-1 py-2 transition-colors cursor-pointer inline-flex items-center gap-1 ${
+    `relative font-nav text-[14.5px] xl:text-[15.5px] font-semibold px-1 py-2 transition-colors cursor-pointer inline-flex items-center gap-1 whitespace-nowrap ${
       active ? 'text-[#D9251B]' : 'text-[#2E434D] hover:text-[#D9251B]'
     }`;
 
   return (
     <header className="sticky top-0 z-50 h-[70px] sm:h-[79px] bg-white header-shadow border-b border-[#E9EBED]/70 no-print">
-      <div className="max-w-[1260px] mx-auto h-full px-4 sm:px-6 lg:px-8 flex items-center justify-between gap-4">
+      <div className="max-w-[1260px] mx-auto h-full px-4 sm:px-6 lg:px-8 flex items-center justify-between gap-3">
         {/* Left Brand */}
         <Link
           href="/"
           onClick={() => {
             setActiveHash('');
-            window.scrollTo({ top: 0, behavior: 'smooth' });
+            if (pathname === '/') {
+              window.scrollTo({ top: 0, behavior: 'smooth' });
+            }
           }}
-          className="focus:outline-none"
+          className="focus:outline-none shrink-0"
         >
           <BrandMark size="md" />
         </Link>
 
         {/* Center Navigation */}
-        <nav className="hidden lg:flex items-center gap-7" aria-label="Primary Navigation">
+        <nav
+          className="hidden lg:flex items-center gap-4 xl:gap-6"
+          aria-label="Primary Navigation"
+        >
           <Link
             href="/"
             onClick={() => {
               setActiveHash('');
-              window.scrollTo({ top: 0, behavior: 'smooth' });
+              if (pathname === '/') {
+                window.scrollTo({ top: 0, behavior: 'smooth' });
+              }
             }}
             className={navLinkClass(isHomeActive)}
           >
-            Home
+            {nav.home}
             {isHomeActive && (
               <span className="absolute left-0 right-0 -bottom-[19px] h-[3px] rounded-full bg-[#D9251B]" />
             )}
           </Link>
 
-          {/* Services Dropdown */}
+          {/* Services Dropdown linking to dedicated /services practice areas */}
           <div className="relative" ref={dropdownRef}>
             <button
               type="button"
@@ -107,7 +128,7 @@ export const SiteHeader: React.FC = () => {
               className={navLinkClass(isServicesActive || servicesOpen)}
               aria-expanded={servicesOpen}
             >
-              Services
+              {nav.services}
               <ChevronDown
                 className={`w-4 h-4 transition-transform duration-200 ${
                   servicesOpen ? 'rotate-180 text-[#D9251B]' : ''
@@ -119,194 +140,209 @@ export const SiteHeader: React.FC = () => {
             </button>
 
             {servicesOpen && (
-              <div className="absolute top-full left-1/2 -translate-x-1/2 mt-4 w-[320px] bg-white rounded-[18px] border border-[#E9EBED] shadow-[0_20px_48px_rgba(16,30,50,0.12)] p-2.5 z-50">
-                <button
-                  type="button"
-                  onClick={() => handleSectionLink('#bookkeeping')}
-                  className="w-full text-left flex items-start gap-3 p-3 rounded-[12px] hover:bg-[#FFF0F2] transition-colors group"
-                >
-                  <span className="w-10 h-10 rounded-[10px] blush-icon-tile text-[#DB261E] flex items-center justify-center shrink-0">
-                    <BookOpen className="w-5 h-5" />
-                  </span>
-                  <div>
-                    <div className="font-heading text-[16px] font-bold text-[#2E434D] group-hover:text-[#DB261E]">
-                      Monthly Bookkeeping
-                    </div>
-                    <div className="text-[13px] text-[#4B5660] leading-snug">
-                      GAAP accrual books & guaranteed Day-5 monthly close.
-                    </div>
-                  </div>
-                </button>
-
-                <button
-                  type="button"
-                  onClick={() => handleSectionLink('#tax-strategy')}
-                  className="w-full text-left flex items-start gap-3 p-3 rounded-[12px] hover:bg-[#FFF0F2] transition-colors group"
-                >
-                  <span className="w-10 h-10 rounded-[10px] blush-icon-tile text-[#DB261E] flex items-center justify-center shrink-0">
-                    <ShieldCheck className="w-5 h-5" />
-                  </span>
-                  <div>
-                    <div className="font-heading text-[16px] font-bold text-[#2E434D] group-hover:text-[#DB261E]">
-                      Proactive Tax Strategy
-                    </div>
-                    <div className="text-[13px] text-[#4B5660] leading-snug">
-                      Quarterly planning, S-Corp optimization & 1120/1065 returns.
-                    </div>
-                  </div>
-                </button>
-
-                <button
-                  type="button"
-                  onClick={() => handleSectionLink('#fractional-cfo')}
-                  className="w-full text-left flex items-start gap-3 p-3 rounded-[12px] hover:bg-[#FFF0F2] transition-colors group"
-                >
-                  <span className="w-10 h-10 rounded-[10px] blush-icon-tile text-[#DB261E] flex items-center justify-center shrink-0">
-                    <TrendingUp className="w-5 h-5" />
-                  </span>
-                  <div>
-                    <div className="font-heading text-[16px] font-bold text-[#2E434D] group-hover:text-[#DB261E]">
-                      Fractional CFO Advisory
-                    </div>
-                    <div className="text-[13px] text-[#4B5660] leading-snug">
-                      13-week cash runway, 3-year models & board reporting.
-                    </div>
-                  </div>
-                </button>
+              <div className="absolute top-full left-1/2 -translate-x-1/2 mt-4 w-[360px] bg-white rounded-[18px] border border-[#E9EBED] shadow-[0_20px_48px_rgba(16,30,50,0.12)] p-2.5 z-50">
+                <div className="space-y-1">
+                  {nav.servicesMenu.map((item) => {
+                    const Icon = SERVICE_ICONS[item.id] || Globe2;
+                    return (
+                      <Link
+                        key={item.id}
+                        href={item.href}
+                        onClick={() => setServicesOpen(false)}
+                        className="w-full text-left flex items-start gap-3 p-3 rounded-[12px] hover:bg-[#FFF0F2] transition-colors group"
+                      >
+                        <span className="w-10 h-10 rounded-[10px] blush-icon-tile text-[#DB261E] flex items-center justify-center shrink-0">
+                          <Icon className="w-5 h-5" />
+                        </span>
+                        <div className="min-w-0">
+                          <div className="font-heading text-[15.5px] font-bold text-[#2E434D] group-hover:text-[#DB261E] leading-snug">
+                            {item.title}
+                          </div>
+                          <div className="text-[12.5px] text-[#4B5660] leading-snug mt-0.5">
+                            {item.desc}
+                          </div>
+                        </div>
+                      </Link>
+                    );
+                  })}
+                </div>
+                <div className="mt-2 pt-2 border-t border-[#F1F3F5] px-2">
+                  <Link
+                    href="/services"
+                    onClick={() => setServicesOpen(false)}
+                    className="flex items-center justify-between py-2 px-2 rounded-[10px] text-[13.5px] font-extrabold text-[#DB261E] hover:bg-[#FFF0F2] transition-colors"
+                  >
+                    <span>{nav.allServices}</span>
+                    <ArrowRight className="w-4 h-4" />
+                  </Link>
+                </div>
               </div>
             )}
           </div>
 
+          <Link href="/about" className={navLinkClass(isAboutActive)}>
+            {nav.about}
+            {isAboutActive && (
+              <span className="absolute left-0 right-0 -bottom-[19px] h-[3px] rounded-full bg-[#D9251B]" />
+            )}
+          </Link>
+
+          <Link href="/how-it-works" className={navLinkClass(isHowActive)}>
+            {nav.howItWorks}
+            {isHowActive && (
+              <span className="absolute left-0 right-0 -bottom-[19px] h-[3px] rounded-full bg-[#D9251B]" />
+            )}
+          </Link>
+
           <button
             type="button"
-            onClick={() => handleSectionLink('#pricing')}
+            onClick={() => handleHomeSectionLink('#pricing')}
             className={navLinkClass(isPricingActive)}
           >
-            Pricing Tiers
+            {nav.pricing}
             {isPricingActive && (
               <span className="absolute left-0 right-0 -bottom-[19px] h-[3px] rounded-full bg-[#D9251B]" />
             )}
           </button>
 
-          <button
-            type="button"
-            onClick={() => handleSectionLink('#how-it-works')}
-            className={navLinkClass(isHowActive)}
-          >
-            How It Works
-            {isHowActive && (
-              <span className="absolute left-0 right-0 -bottom-[19px] h-[3px] rounded-full bg-[#D9251B]" />
-            )}
-          </button>
-
-          <button
-            type="button"
-            onClick={() => handleSectionLink('#faq')}
-            className={navLinkClass(isFaqActive)}
-          >
-            FAQ
+          <Link href="/faq" className={navLinkClass(isFaqActive)}>
+            {nav.faq}
             {isFaqActive && (
               <span className="absolute left-0 right-0 -bottom-[19px] h-[3px] rounded-full bg-[#D9251B]" />
             )}
-          </button>
+          </Link>
         </nav>
 
-        {/* Right Dual Action Pills */}
-        <div className="hidden lg:flex items-center gap-3">
-          <Link href="/portal" className="btn-pill btn-header-outline">
-            <BarChart3 className="w-4 h-4" />
-            Client Portal
+        {/* Right Language Toggle + Dual Action Pills */}
+        <div className="hidden lg:flex items-center gap-2.5 shrink-0">
+          <LanguageToggle compact />
+          <Link
+            href="/portal"
+            className="btn-pill btn-header-outline text-[13.5px] px-3.5 py-2 whitespace-nowrap"
+          >
+            <BarChart3 className="w-4 h-4 shrink-0" />
+            {nav.clientPortal}
           </Link>
-          <Link href="/book" className="btn-pill btn-header-solid">
-            Book Discovery Call
+          <Link
+            href="/book"
+            className="btn-pill btn-header-solid text-[13.5px] px-4 py-2 whitespace-nowrap"
+          >
+            {nav.bookCall}
           </Link>
         </div>
 
-        {/* Mobile Hamburger */}
-        <button
-          type="button"
-          onClick={() => setMobileOpen((prev) => !prev)}
-          className="lg:hidden inline-flex items-center justify-center w-10 h-10 rounded-[12px] border border-[#E9EBED] text-[#2E434D] hover:bg-[#FFF0F2] hover:text-[#DB261E] transition-colors"
-          aria-label="Toggle Menu"
-          aria-expanded={mobileOpen}
-        >
-          {mobileOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
-        </button>
+        {/* Mobile Right Controls: Always-Visible ID/EN Toggle + Hamburger */}
+        <div className="flex lg:hidden items-center gap-2 shrink-0">
+          <LanguageToggle compact />
+          <button
+            type="button"
+            onClick={() => setMobileOpen((prev) => !prev)}
+            className="inline-flex items-center justify-center w-10 h-10 rounded-[12px] border border-[#E9EBED] text-[#2E434D] hover:bg-[#FFF0F2] hover:text-[#DB261E] transition-colors"
+            aria-label="Toggle Menu"
+            aria-expanded={mobileOpen}
+          >
+            {mobileOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
+          </button>
+        </div>
       </div>
 
       {/* Mobile Drawer */}
       {mobileOpen && (
         <div className="lg:hidden fixed inset-x-0 top-[70px] sm:top-[79px] bottom-0 bg-white z-50 overflow-y-auto border-t border-[#E9EBED] px-5 py-6">
-          <div className="flex flex-col gap-2">
+          <div className="flex flex-col gap-1">
             <Link
               href="/"
               onClick={() => setMobileOpen(false)}
-              className="font-nav text-[17px] font-bold text-[#2E434D] py-3 border-b border-[#F1F3F5]"
+              className={`font-nav text-[17px] font-bold py-3 border-b border-[#F1F3F5] ${
+                isHomeActive ? 'text-[#DB261E]' : 'text-[#2E434D]'
+              }`}
             >
-              Home
+              {nav.home}
             </Link>
 
             <div className="py-3 border-b border-[#F1F3F5]">
-              <div className="font-heading text-[13px] font-bold uppercase tracking-wider text-[#7B858A] mb-2">
-                Services
-              </div>
-              <div className="flex flex-col gap-2 pl-1">
-                <button
-                  type="button"
-                  onClick={() => handleSectionLink('#bookkeeping')}
-                  className="text-left py-1.5 font-nav text-[16px] font-semibold text-[#2E434D] hover:text-[#DB261E]"
-                >
-                  Monthly Bookkeeping
-                </button>
-                <button
-                  type="button"
-                  onClick={() => handleSectionLink('#tax-strategy')}
-                  className="text-left py-1.5 font-nav text-[16px] font-semibold text-[#2E434D] hover:text-[#DB261E]"
-                >
-                  Proactive Tax Strategy
-                </button>
-                <button
-                  type="button"
-                  onClick={() => handleSectionLink('#fractional-cfo')}
-                  className="text-left py-1.5 font-nav text-[16px] font-semibold text-[#2E434D] hover:text-[#DB261E]"
-                >
-                  Fractional CFO Advisory
-                </button>
+              <Link
+                href="/services"
+                onClick={() => setMobileOpen(false)}
+                className="flex items-center justify-between font-nav text-[17px] font-bold text-[#2E434D] hover:text-[#DB261E] mb-2"
+              >
+                <span>{nav.services}</span>
+                <span className="text-[12px] font-extrabold text-[#DB261E]">{nav.allServices}</span>
+              </Link>
+              <div className="flex flex-col gap-1.5 pl-2">
+                {nav.servicesMenu.map((item) => (
+                  <Link
+                    key={item.id}
+                    href={item.href}
+                    onClick={() => setMobileOpen(false)}
+                    className="text-left py-1.5 font-nav text-[15px] font-semibold text-[#4B5660] hover:text-[#DB261E]"
+                  >
+                    {item.title}
+                  </Link>
+                ))}
               </div>
             </div>
 
+            <Link
+              href="/about"
+              onClick={() => setMobileOpen(false)}
+              className={`font-nav text-[17px] font-bold py-3 border-b border-[#F1F3F5] ${
+                isAboutActive ? 'text-[#DB261E]' : 'text-[#2E434D]'
+              }`}
+            >
+              {nav.about}
+            </Link>
+
+            <Link
+              href="/how-it-works"
+              onClick={() => setMobileOpen(false)}
+              className={`font-nav text-[17px] font-bold py-3 border-b border-[#F1F3F5] ${
+                isHowActive ? 'text-[#DB261E]' : 'text-[#2E434D]'
+              }`}
+            >
+              {nav.howItWorks}
+            </Link>
+
             <button
               type="button"
-              onClick={() => handleSectionLink('#pricing')}
+              onClick={() => handleHomeSectionLink('#pricing')}
               className="text-left font-nav text-[17px] font-bold text-[#2E434D] py-3 border-b border-[#F1F3F5]"
             >
-              Pricing Tiers
-            </button>
-            <button
-              type="button"
-              onClick={() => handleSectionLink('#how-it-works')}
-              className="text-left font-nav text-[17px] font-bold text-[#2E434D] py-3 border-b border-[#F1F3F5]"
-            >
-              How It Works
-            </button>
-            <button
-              type="button"
-              onClick={() => handleSectionLink('#faq')}
-              className="text-left font-nav text-[17px] font-bold text-[#2E434D] py-3 border-b border-[#F1F3F5]"
-            >
-              FAQ
+              {nav.pricing}
             </button>
 
+            <Link
+              href="/faq"
+              onClick={() => setMobileOpen(false)}
+              className={`font-nav text-[17px] font-bold py-3 border-b border-[#F1F3F5] ${
+                isFaqActive ? 'text-[#DB261E]' : 'text-[#2E434D]'
+              }`}
+            >
+              {nav.faq}
+            </Link>
+
             <div className="pt-5 flex flex-col gap-3">
-              <Link href="/book" className="btn-pill btn-header-solid w-full justify-center py-3.5">
-                Book Discovery Call
+              <Link
+                href="/book"
+                onClick={() => setMobileOpen(false)}
+                className="btn-pill btn-header-solid w-full justify-center py-3.5"
+              >
+                {nav.bookCall}
                 <ArrowRight className="w-4 h-4" />
               </Link>
-              <Link href="/retainer" className="btn-pill btn-section-secondary w-full justify-center py-3">
-                Start Monthly Retainer
+              <Link
+                href="/retainer"
+                onClick={() => setMobileOpen(false)}
+                className="btn-pill btn-section-secondary w-full justify-center py-3"
+              >
+                {nav.startRetainer}
               </Link>
-              <Link href="/portal" className="btn-pill btn-header-outline w-full justify-center py-3">
-                Client Portal Login
+              <Link
+                href="/portal"
+                onClick={() => setMobileOpen(false)}
+                className="btn-pill btn-header-outline w-full justify-center py-3"
+              >
+                {nav.clientPortal}
               </Link>
             </div>
           </div>
@@ -315,4 +351,3 @@ export const SiteHeader: React.FC = () => {
     </header>
   );
 };
-

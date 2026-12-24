@@ -3,24 +3,34 @@
 import React from 'react';
 import Link from 'next/link';
 import { Check } from 'lucide-react';
+import { useLanguage } from '../lib/i18n';
 
 interface FunnelStepperProps {
   currentStep: 1 | 2 | 3 | 4;
 }
 
-const STEPS = [
-  { step: 1 as const, label: 'Fixed Tier', short: 'Tier', to: '/#pricing' },
-  { step: 2 as const, label: 'Discovery Call', short: 'Call', to: '/book' },
-  { step: 3 as const, label: 'Retainer Payment', short: 'Retainer', to: '/retainer' },
-  { step: 4 as const, label: 'Client Portal', short: 'Portal', to: '/portal' },
-];
-
 export const FunnelStepper: React.FC<FunnelStepperProps> = ({ currentStep }) => {
+  const { isId } = useLanguage();
+
+  const steps = isId
+    ? [
+        { step: 1 as const, label: 'Paket Tetap', short: 'Paket', to: '/#pricing' },
+        { step: 2 as const, label: 'Konsultasi', short: 'Jadwal', to: '/book' },
+        { step: 3 as const, label: 'Pembayaran Retainer', short: 'Retainer', to: '/retainer' },
+        { step: 4 as const, label: 'Portal Klien', short: 'Portal', to: '/portal' },
+      ]
+    : [
+        { step: 1 as const, label: 'Fixed Tier', short: 'Tier', to: '/#pricing' },
+        { step: 2 as const, label: 'Discovery Call', short: 'Call', to: '/book' },
+        { step: 3 as const, label: 'Retainer Payment', short: 'Retainer', to: '/retainer' },
+        { step: 4 as const, label: 'Client Portal', short: 'Portal', to: '/portal' },
+      ];
+
   return (
     <div className="bg-white border-b border-[#E9EBED] no-print">
       <div className="max-w-[1140px] mx-auto px-3 sm:px-6 py-3 sm:py-4">
         <ol className="grid grid-cols-4 sm:flex sm:items-center sm:justify-between gap-1.5 sm:gap-2">
-          {STEPS.map((item, idx) => {
+          {steps.map((item, idx) => {
             const isCompleted = item.step < currentStep;
             const isActive = item.step === currentStep;
             return (
@@ -53,7 +63,7 @@ export const FunnelStepper: React.FC<FunnelStepperProps> = ({ currentStep }) => 
                     </span>
                   </Link>
                 </li>
-                {idx < STEPS.length - 1 && (
+                {idx < steps.length - 1 && (
                   <li
                     aria-hidden="true"
                     className={`hidden sm:block flex-1 h-[2px] rounded-full min-w-[24px] ${

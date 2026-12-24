@@ -19,6 +19,7 @@ import { FunnelStepper } from '../components/FunnelStepper';
 import { SiteFooter } from '../components/SiteFooter';
 import { SiteHeader } from '../components/SiteHeader';
 import { apiRequest, formatCurrency, formatShortDate } from '../lib/api';
+import { useLanguage } from '../lib/i18n';
 import { useSiteConfig } from '../lib/useSiteConfig';
 import type {
   BillingCycle,
@@ -59,6 +60,7 @@ export const BookCallPage: React.FC<{ initialSiteConfig?: SiteConfig }> = ({
 }) => {
   const searchParams = useSearchParams();
   const router = useRouter();
+  const { isId } = useLanguage();
   const { config: siteConfig } = useSiteConfig(initialSiteConfig);
 
   const initialTier = (['core', 'growth', 'cfo'].includes(searchParams.get('tier') || '')
@@ -150,11 +152,19 @@ export const BookCallPage: React.FC<{ initialSiteConfig?: SiteConfig }> = ({
     setError(null);
 
     if (!selectedDate || !selectedTime) {
-      setError('Please select a business day and available time slot.');
+      setError(
+        isId
+          ? 'Mohon pilih hari kerja dan jam konsultasi yang tersedia.'
+          : 'Please select a business day and available time slot.'
+      );
       return;
     }
     if (!fullName.trim() || !email.trim() || !companyName.trim()) {
-      setError('Please fill in your full name, work email, and company name.');
+      setError(
+        isId
+          ? 'Mohon lengkapi nama lengkap, email kerja, dan nama perusahaan.'
+          : 'Please fill in your full name, work email, and company name.'
+      );
       return;
     }
 
@@ -204,10 +214,11 @@ export const BookCallPage: React.FC<{ initialSiteConfig?: SiteConfig }> = ({
 
   const formatDayChip = (iso: string) => {
     const d = new Date(`${iso}T12:00:00`);
+    const loc = isId ? 'id-ID' : 'en-US';
     return {
-      weekday: d.toLocaleDateString('en-US', { weekday: 'short' }),
-      dayNum: d.toLocaleDateString('en-US', { day: 'numeric' }),
-      month: d.toLocaleDateString('en-US', { month: 'short' }),
+      weekday: d.toLocaleDateString(loc, { weekday: 'short', timeZone: 'Asia/Jakarta' }),
+      dayNum: d.toLocaleDateString(loc, { day: 'numeric', timeZone: 'Asia/Jakarta' }),
+      month: d.toLocaleDateString(loc, { month: 'short', timeZone: 'Asia/Jakarta' }),
     };
   };
 
@@ -224,14 +235,18 @@ export const BookCallPage: React.FC<{ initialSiteConfig?: SiteConfig }> = ({
                 <div className="crimson-bottom-cta px-5 sm:px-7 py-7 sm:py-8 text-white">
                   <div className="inline-flex items-center gap-2 rounded-full bg-white/15 border border-white/30 px-3.5 py-1 text-[12px] font-bold uppercase tracking-wider mb-3">
                     <CheckCircle2 className="w-4 h-4" />
-                    Discovery Call Confirmed
+                    {isId ? 'Jadwal Konsultasi Terkonfirmasi' : 'Discovery Call Confirmed'}
                   </div>
                   <h1 className="font-heading text-[26px] sm:text-[34px] font-bold leading-tight">
-                    You’re Booked with {siteConfig.contact.advisorName}!
+                    {isId
+                      ? `Jadwal Anda Bersama ${siteConfig.contact.advisorName} Terkonfirmasi!`
+                      : `You’re Booked with ${siteConfig.contact.advisorName}!`}
                   </h1>
                   <p className="mt-2 text-[15px] text-white/90">
-                    Confirmation reference <strong className="font-mono">{confirmed.referenceId}</strong>{' '}
-                    has been reserved for <strong>{confirmed.companyName}</strong>.
+                    {isId ? 'Nomor referensi' : 'Confirmation reference'}{' '}
+                    <strong className="font-mono">{confirmed.referenceId}</strong>{' '}
+                    {isId ? 'telah diamankan untuk' : 'has been reserved for'}{' '}
+                    <strong>{confirmed.companyName}</strong>.
                   </p>
                 </div>
 
@@ -288,15 +303,19 @@ export const BookCallPage: React.FC<{ initialSiteConfig?: SiteConfig }> = ({
                       className="btn-pill btn-header-outline w-full sm:w-auto shrink-0"
                     >
                       <Download className="w-4 h-4 shrink-0" />
-                      Download Calendar Invite (.ics)
+                      {isId ? 'Unduh Undangan Kalender (.ics)' : 'Download Calendar Invite (.ics)'}
                     </a>
                   </div>
 
                   <div className="pt-4 border-t border-[#E9EBED] flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-4">
                     <div className="text-[14px] text-[#4B5660]">
-                      Want to activate your CPA pod &amp; Client Portal today?
+                      {isId
+                        ? 'Ingin langsung mengaktifkan pod CPA & Portal Klien hari ini?'
+                        : 'Want to activate your CPA pod & Client Portal today?'}
                       <span className="block font-semibold text-[#2E434D]">
-                        We carry all your details straight into Retainer Checkout.
+                        {isId
+                          ? 'Seluruh data Anda otomatis diteruskan ke Checkout Retainer.'
+                          : 'We carry all your details straight into Retainer Checkout.'}
                       </span>
                     </div>
                     <button
@@ -304,7 +323,7 @@ export const BookCallPage: React.FC<{ initialSiteConfig?: SiteConfig }> = ({
                       onClick={proceedToRetainer}
                       className="btn-pill btn-hero-primary w-full sm:w-auto shrink-0"
                     >
-                      Proceed to Retainer Payment
+                      {isId ? 'Lanjut ke Pembayaran Retainer' : 'Proceed to Retainer Payment'}
                       <ArrowRight className="w-4 h-4 shrink-0" />
                     </button>
                   </div>
@@ -315,14 +334,18 @@ export const BookCallPage: React.FC<{ initialSiteConfig?: SiteConfig }> = ({
             <div>
               <div className="mb-7 sm:mb-8">
                 <div className="font-heading text-[13.5px] font-bold uppercase tracking-wider text-[#DB261E]">
-                  STAGE 2 · DISCOVERY CALL BOOKING
+                  {isId ? 'TAHAP 2 · JADWAL KONSULTASI' : 'STAGE 2 · DISCOVERY CALL BOOKING'}
                 </div>
                 <h1 className="font-heading text-[28px] sm:text-[38px] font-bold text-[#2E434D] leading-tight">
-                  Schedule Your Free <span className="text-[#DB261E]">30-Min Financial Diagnostic</span>
+                  {isId ? 'Jadwalkan ' : 'Schedule Your Free '}
+                  <span className="text-[#DB261E]">
+                    {isId ? 'Diagnostik Keuangan 30 Menit Gratis' : '30-Min Financial Diagnostic'}
+                  </span>
                 </h1>
                 <p className="mt-2 text-[15px] sm:text-[16px] text-[#4B5660]">
-                  Pick a live slot on our Lead CPA calendar and share a few business details so we
-                  come prepared with concrete tax and close recommendations.
+                  {isId
+                    ? 'Pilih jadwal live bersama Partner CPA kami dan bagikan informasi singkat perusahaan agar kami hadir dengan rekomendasi pajak & pembukuan yang konkret.'
+                    : 'Pick a live slot on our Lead CPA calendar and share a few business details so we come prepared with concrete tax and close recommendations.'}
                 </p>
               </div>
 
@@ -332,15 +355,21 @@ export const BookCallPage: React.FC<{ initialSiteConfig?: SiteConfig }> = ({
                   <div className="card-elevated p-5 sm:p-6">
                     <div className="flex items-center justify-between gap-2 mb-3">
                       <span className="text-[12px] font-extrabold uppercase tracking-wider text-[#DB261E]">
-                        Selected Fixed Tier
+                        {isId ? 'Paket Tetap Pilihan' : 'Selected Fixed Tier'}
                       </span>
                       <span className="rounded-full bg-[#FFF0F2] text-[#DB261E] text-[11.5px] font-bold px-2.5 py-0.5 capitalize">
-                        {billing === 'quarterly' ? `Quarterly (Save ${discountPct}%)` : 'Monthly'}
+                        {billing === 'quarterly'
+                          ? isId
+                            ? `Kuartalan (Hemat ${discountPct}%)`
+                            : `Quarterly (Save ${discountPct}%)`
+                          : isId
+                          ? 'Bulanan'
+                          : 'Monthly'}
                       </span>
                     </div>
 
                     <label className="block text-[12.5px] font-bold text-[#4B5660] mb-1.5">
-                      Service Tier
+                      {isId ? 'Paket Layanan' : 'Service Tier'}
                     </label>
                     <select
                       value={selectedTier}
@@ -405,12 +434,12 @@ export const BookCallPage: React.FC<{ initialSiteConfig?: SiteConfig }> = ({
                     )}
 
                     <div className="mt-5 pt-4 border-t border-[#F1F3F5] text-[13px] text-[#4B5660]">
-                      Already know your tier?{' '}
+                      {isId ? 'Sudah tahu paket yang cocok? ' : 'Already know your tier? '}
                       <Link
                         href={`/retainer?tier=${selectedTier}&billing=${billing}`}
                         className="font-bold text-[#DB261E] hover:underline"
                       >
-                        Skip to Retainer Checkout →
+                        {isId ? 'Langsung ke Checkout Retainer →' : 'Skip to Retainer Checkout →'}
                       </Link>
                     </div>
                   </div>
@@ -473,10 +502,12 @@ export const BookCallPage: React.FC<{ initialSiteConfig?: SiteConfig }> = ({
                         </span>
                         <div>
                           <h2 className="font-heading text-[20px] sm:text-[21px] font-bold text-[#2E434D] leading-tight">
-                            1. Select Date &amp; Time Slot
+                            {isId ? '1. Pilih Tanggal & Jam Konsultasi' : '1. Select Date & Time Slot'}
                           </h2>
                           <p className="text-[13px] text-[#7B858A]">
-                            Live availability across the next 10 open business days
+                            {isId
+                              ? 'Ketersediaan jadwal live 10 hari kerja ke depan'
+                              : 'Live availability across the next 10 open business days'}
                           </p>
                         </div>
                       </div>
@@ -578,10 +609,12 @@ export const BookCallPage: React.FC<{ initialSiteConfig?: SiteConfig }> = ({
                   {/* Business Intake Form */}
                   <div className="card-elevated p-5 sm:p-7">
                     <h2 className="font-heading text-[20px] sm:text-[21px] font-bold text-[#2E434D] mb-1">
-                      2. Tell Us About Your Business
+                      {isId ? '2. Ceritakan Tentang Perusahaan Anda' : '2. Tell Us About Your Business'}
                     </h2>
                     <p className="text-[13.5px] text-[#7B858A] mb-5">
-                      Helps your Lead CPA prepare entity, close, and tax benchmarks before we meet.
+                      {isId
+                        ? 'Membantu Partner CPA kami menyiapkan analisis entitas, tutup buku, dan pajak sebelum pertemuan.'
+                        : 'Helps your Lead CPA prepare entity, close, and tax benchmarks before we meet.'}
                     </p>
 
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -741,14 +774,22 @@ export const BookCallPage: React.FC<{ initialSiteConfig?: SiteConfig }> = ({
 
                     <div className="mt-6 pt-5 border-t border-[#F1F3F5] flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                       <span className="text-[13px] text-[#7B858A]">
-                        Instant confirmation + Zoom link + downloadable .ics invite
+                        {isId
+                          ? 'Konfirmasi instan + link Zoom + undangan kalender .ics'
+                          : 'Instant confirmation + Zoom link + downloadable .ics invite'}
                       </span>
                       <button
                         type="submit"
                         disabled={submitting}
                         className="btn-pill btn-hero-primary w-full sm:w-auto py-3.5 px-7 disabled:opacity-60"
                       >
-                        {submitting ? 'Confirming Slot...' : 'Confirm Discovery Call'}
+                        {submitting
+                          ? isId
+                            ? 'Mengonfirmasi Jadwal...'
+                            : 'Confirming Slot...'
+                          : isId
+                          ? 'Konfirmasi Jadwal Konsultasi'
+                          : 'Confirm Discovery Call'}
                         <ArrowRight className="w-4 h-4 shrink-0" />
                       </button>
                     </div>
