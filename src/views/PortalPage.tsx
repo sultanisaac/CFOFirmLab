@@ -11,7 +11,11 @@ import {
   Home,
   LayoutDashboard,
   LogOut,
+  Menu,
   MessageSquare,
+  PanelLeftClose,
+  PanelLeftOpen,
+  X,
 } from 'lucide-react';
 import { BrandMark } from '../components/BrandMark';
 import { BillingTab } from '../components/portal/BillingTab';
@@ -37,6 +41,8 @@ type PortalTab = 'overview' | 'reports' | 'vault' | 'close' | 'billing' | 'messa
 export const PortalPage: React.FC = () => {
   const router = useRouter();
   const [activeTab, setActiveTab] = useState<PortalTab>('overview');
+  const [desktopSidebarOpen, setDesktopSidebarOpen] = useState(true);
+  const [mobileDrawerOpen, setMobileDrawerOpen] = useState(false);
   const [loading, setLoading] = useState(true);
   const [overview, setOverview] = useState<PortalOverviewData | null>(null);
   const [reports, setReports] = useState<FinancialReport[]>([]);
@@ -86,6 +92,15 @@ export const PortalPage: React.FC = () => {
     loadPortalData();
   }, [loadPortalData]);
 
+  useEffect(() => {
+    if (!mobileDrawerOpen) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setMobileDrawerOpen(false);
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [mobileDrawerOpen]);
+
   const handleSignOut = async () => {
     try {
       await apiRequest('/api/auth/logout', { method: 'POST' }, true);
@@ -123,22 +138,119 @@ export const PortalPage: React.FC = () => {
     { id: 'messages', label: 'Advisor Messages', icon: MessageSquare },
   ];
 
+  const activeNav = navItems.find((item) => item.id === activeTab) || navItems[0];
+
+  const handleSelectTab = (tab: PortalTab) => {
+    setActiveTab(tab);
+    setMobileDrawerOpen(false);
+  };
+
+  const renderNavList = () => (
+    <div className="space-y-1">
+      <div className="px-3 pb-2 text-[11px] font-extrabold uppercase tracking-wider text-[#7B858A]">
+        Client Workspace
+      </div>
+      {navItems.map((item) => {
+        const Icon = item.icon;
+        const active = activeTab === item.id;
+        return (
+          <button
+            key={item.id}
+            type="button"
+            onClick={() => handleSelectTab(item.id)}
+            className={`relative w-full flex items-center justify-between gap-2 px-3.5 py-2.5 rounded-[12px] text-left font-heading text-[14px] font-bold transition-all cursor-pointer ${
+              active
+                ? 'bg-[#FFF0F2] text-[#DB261E]'
+                : 'text-[#2E434D] hover:bg-[#F7F7F7] hover:text-[#DB261E]'
+            }`}
+          >
+            {active && (
+              <span
+                className="absolute left-0 top-2 bottom-2 w-[3.5px] rounded-r-full bg-[#DB261E]"
+                aria-hidden="true"
+              />
+            )}
+            <span className="inline-flex items-center gap-2.5 min-w-0">
+              <Icon className="w-4 h-4 shrink-0" />
+              <span className="truncate">{item.label}</span>
+            </span>
+            {typeof item.badge === 'number' && item.badge > 0 && (
+              <span className="rounded-full bg-[#DB261E] text-white text-[10.5px] font-extrabold px-2 py-0.5 leading-none shrink-0">
+                {item.badge}
+              </span>
+            )}
+          </button>
+        );
+      })}
+    </div>
+  );
+
+  const renderWorkspaceFooter = () => (
+    <div className="rounded-[14px] bg-[#F8FAFD] border border-[#E9EBED] p-3.5 text-[12.5px] text-[#4B5660]">
+      <div className="font-heading text-[14px] font-bold text-[#101E32] truncate">
+        {overview.client.companyName}
+      </div>
+      <div className="text-[#DB261E] font-bold text-[11.5px] mt-0.5">
+        {overview.retainer.tierName}
+      </div>
+      {overview.client.isDemo ? (
+        <p className="mt-2 leading-relaxed text-[12px] text-[#7B858A]">
+          Live demo workspace. Upload files, export CSVs, switch tiers, or message your pod.
+        </p>
+      ) : (
+        <p className="mt-2 leading-relaxed text-[12px] text-[#7B858A]">
+          {overview.client.entityType} · {overview.client.fullName}
+        </p>
+      )}
+    </div>
+  );
+
   return (
     <div className="min-h-screen bg-[#F5F5F5] flex flex-col">
-      {/* Crisp White Sticky Top Bar with mobile compact spacing */}
+      {/* Crisp White Sticky Top Bar */}
       <header className="sticky top-0 z-40 bg-white border-b border-[#E9EBED] shadow-[0_2px_16px_rgba(16,30,50,0.04)] no-print">
-        <div className="max-w-[1380px] mx-auto px-3 sm:px-6 min-h-[68px] py-2 flex items-center justify-between gap-2 sm:gap-4">
-          <div className="flex items-center gap-2.5 sm:gap-4 min-w-0">
+        <div className="w-full px-3 sm:px-5 h-[66px] flex items-center justify-between gap-2 sm:gap-4">
+          <div className="flex items-center gap-2 sm:gap-3 min-w-0">
+            {/* Mobile Slide-Out Drawer Toggle */}
+            <button
+              type="button"
+              onClick={() => setMobileDrawerOpen(true)}
+              aria-label="Open portal menu"
+              className="lg:hidden relative inline-flex items-center justify-center w-10 h-10 rounded-[12px] border border-[#E9EBED] bg-[#F8FAFD] hover:bg-[#FFF0F2] hover:border-[#FFE3E6] text-[#2E434D] hover:text-[#DB261E] transition-colors cursor-pointer shrink-0"
+            >
+              <Menu className="w-5 h-5" />
+              {openRequestsCount > 0 && (
+                <span className="absolute -top-1 -right-1 w-4 h-4 rounded-full bg-[#DB261E] text-white text-[9.5px] font-extrabold inline-flex items-center justify-center">
+                  {openRequestsCount > 9 ? '9+' : openRequestsCount}
+                </span>
+              )}
+            </button>
+
+            {/* Desktop Open / Close Sidebar Toggle */}
+            <button
+              type="button"
+              onClick={() => setDesktopSidebarOpen((prev) => !prev)}
+              aria-label={desktopSidebarOpen ? 'Close sidebar menu' : 'Open sidebar menu'}
+              title={desktopSidebarOpen ? 'Close sidebar' : 'Open sidebar'}
+              className="hidden lg:inline-flex items-center justify-center w-10 h-10 rounded-[12px] border border-[#E9EBED] bg-[#F8FAFD] hover:bg-[#FFF0F2] hover:border-[#FFE3E6] text-[#2E434D] hover:text-[#DB261E] transition-colors cursor-pointer shrink-0"
+            >
+              {desktopSidebarOpen ? (
+                <PanelLeftClose className="w-5 h-5" />
+              ) : (
+                <PanelLeftOpen className="w-5 h-5" />
+              )}
+            </button>
+
             <Link href="/" className="shrink-0">
               <BrandMark size="sm" showSubtitle={false} />
             </Link>
             <span className="hidden md:block h-7 w-[1px] bg-[#E9EBED]" aria-hidden="true" />
             <div className="hidden md:flex items-center gap-2.5 min-w-0">
               <div className="min-w-0">
-                <div className="font-heading text-[15.5px] font-bold text-[#101E32] truncate leading-tight">
+                <div className="font-heading text-[15px] font-bold text-[#101E32] truncate leading-tight">
                   {overview.client.companyName}
                 </div>
-                <div className="text-[12px] text-[#7B858A] truncate">
+                <div className="text-[11.5px] text-[#7B858A] truncate">
                   {overview.client.entityType} · {overview.client.fullName}
                 </div>
               </div>
@@ -149,89 +261,125 @@ export const PortalPage: React.FC = () => {
           </div>
 
           <div className="flex items-center gap-1.5 sm:gap-2.5 shrink-0">
-            <Link href="/" className="btn-pill btn-header-outline text-[12.5px] sm:text-[13px] py-2 px-3">
+            <Link href="/" className="btn-pill btn-header-outline text-[12px] sm:text-[13px] py-1.5 sm:py-2 px-2.5 sm:px-3.5">
               <Home className="w-4 h-4 shrink-0" />
               <span className="hidden sm:inline">Website</span>
             </Link>
             <button
               type="button"
               onClick={handleSignOut}
-              className="btn-pill bg-[#F5F5F5] hover:bg-[#FFF0F2] text-[#2E434D] hover:text-[#DB261E] border border-[#E9EBED] text-[12.5px] sm:text-[13px] py-2 px-3"
+              className="btn-pill bg-[#F5F5F5] hover:bg-[#FFF0F2] text-[#2E434D] hover:text-[#DB261E] border border-[#E9EBED] text-[12px] sm:text-[13px] py-1.5 sm:py-2 px-2.5 sm:px-3.5"
             >
               <LogOut className="w-4 h-4 shrink-0" />
-              <span className="hidden xs:inline sm:inline">Sign Out</span>
+              <span className="hidden sm:inline">Sign Out</span>
             </button>
           </div>
         </div>
       </header>
 
-      {/* Main Portal Layout */}
-      <div className="flex-1 max-w-[1380px] w-full mx-auto px-3 sm:px-6 py-5 md:py-8">
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 lg:gap-6 items-start">
-          {/* Responsive Navigation Sidebar / Mobile Scrollable Pill Strip */}
-          <aside className="lg:col-span-3 xl:col-span-2 lg:sticky lg:top-[92px] no-print min-w-0">
-            <nav
-              aria-label="Client Portal Navigation"
-              className="bg-white rounded-[16px] border border-[#E9EBED] p-2 shadow-[0_8px_22px_rgba(46,67,77,0.04)] flex lg:flex-col gap-1.5 overflow-x-auto no-scrollbar"
+      {/* Mobile Slide-Out Sidebar Drawer */}
+      <div
+        className={`lg:hidden fixed inset-0 z-50 no-print transition-opacity duration-200 ${
+          mobileDrawerOpen ? 'opacity-100 pointer-events-auto' : 'opacity-0 pointer-events-none'
+        }`}
+        aria-hidden={!mobileDrawerOpen}
+      >
+        <div
+          className="absolute inset-0 bg-[#101E32]/45 backdrop-blur-[2px]"
+          onClick={() => setMobileDrawerOpen(false)}
+        />
+        <aside
+          aria-label="Client Portal Mobile Navigation"
+          className={`relative w-[285px] max-w-[86vw] h-full bg-white shadow-2xl border-r border-[#E9EBED] flex flex-col transition-transform duration-200 ease-out ${
+            mobileDrawerOpen ? 'translate-x-0' : '-translate-x-full'
+          }`}
+        >
+          <div className="px-4 h-[66px] border-b border-[#E9EBED] flex items-center justify-between gap-2 shrink-0">
+            <div className="flex items-center gap-2">
+              <BrandMark size="sm" showSubtitle={false} />
+              <span className="rounded-full bg-[#FFF0F2] border border-[#FFE3E6] text-[#DB261E] text-[10.5px] font-extrabold px-2 py-0.5">
+                Portal
+              </span>
+            </div>
+            <button
+              type="button"
+              onClick={() => setMobileDrawerOpen(false)}
+              aria-label="Close portal menu"
+              className="w-9 h-9 rounded-[10px] border border-[#E9EBED] bg-[#F8FAFD] text-[#4B5660] hover:text-[#DB261E] inline-flex items-center justify-center cursor-pointer"
             >
-              {navItems.map((item) => {
-                const Icon = item.icon;
-                const active = activeTab === item.id;
-                return (
-                  <button
-                    key={item.id}
-                    type="button"
-                    onClick={() => setActiveTab(item.id)}
-                    className={`relative flex items-center justify-between gap-2 px-3 py-2.5 rounded-[12px] text-left font-heading text-[13.5px] sm:text-[14px] font-bold transition-all whitespace-nowrap cursor-pointer shrink-0 ${
-                      active
-                        ? 'bg-[#FFF0F2] text-[#DB261E]'
-                        : 'text-[#2E434D] hover:bg-[#F7F7F7] hover:text-[#DB261E]'
-                    }`}
-                  >
-                    {active && (
-                      <span
-                        className="hidden lg:block absolute left-0 top-2 bottom-2 w-[3.5px] rounded-r-full bg-[#DB261E]"
-                        aria-hidden="true"
-                      />
-                    )}
-                    <span className="inline-flex items-center gap-2">
-                      <Icon className="w-4 h-4 shrink-0" />
-                      {item.label}
-                    </span>
-                    {typeof item.badge === 'number' && item.badge > 0 && (
-                      <span className="rounded-full bg-[#DB261E] text-white text-[11px] font-extrabold px-2 py-0.5 leading-none">
-                        {item.badge}
-                      </span>
-                    )}
-                  </button>
-                );
-              })}
-            </nav>
+              <X className="w-4 h-4" />
+            </button>
+          </div>
 
-            {overview.client.isDemo && (
-              <div className="hidden lg:block mt-4 rounded-[16px] bg-white border border-[#FFE3E6] p-4 text-[12.5px] text-[#4B5660]">
-                <div className="font-heading text-[13.5px] font-bold text-[#DB261E]">
-                  Live Demo Workspace
-                </div>
-                <p className="mt-1 leading-relaxed">
-                  Exploring <strong>{overview.client.companyName}</strong>. Try uploading files,
-                  exporting CSVs, switching tiers, or messaging your pod.
-                </p>
+          <nav className="flex-1 overflow-y-auto p-3.5">{renderNavList()}</nav>
+
+          <div className="p-3.5 border-t border-[#E9EBED] space-y-2.5 shrink-0">
+            {renderWorkspaceFooter()}
+            <div className="grid grid-cols-2 gap-2">
+              <Link
+                href="/"
+                onClick={() => setMobileDrawerOpen(false)}
+                className="btn-pill btn-header-outline text-[12px] py-2 px-2.5 justify-center"
+              >
+                Website
+              </Link>
+              <button
+                type="button"
+                onClick={handleSignOut}
+                className="btn-pill bg-[#F5F5F5] border border-[#E9EBED] text-[#2E434D] text-[12px] py-2 px-2.5 justify-center"
+              >
+                Sign Out
+              </button>
+            </div>
+          </div>
+        </aside>
+      </div>
+
+      {/* Main Shell: Collapsible Desktop Left Sidebar + Fluid Content Area */}
+      <div className="flex-1 flex min-w-0">
+        {/* Desktop Collapsible Sidebar */}
+        <aside
+          aria-label="Client Portal Sidebar Navigation"
+          className={`hidden lg:flex flex-col shrink-0 bg-white border-r border-[#E9EBED] sticky top-[66px] h-[calc(100vh-66px)] transition-all duration-200 ease-out no-print overflow-hidden ${
+            desktopSidebarOpen ? 'w-[258px] opacity-100' : 'w-0 border-r-0 opacity-0 pointer-events-none'
+          }`}
+        >
+          <div className="w-[258px] h-full flex flex-col">
+            <nav className="flex-1 overflow-y-auto p-3.5">{renderNavList()}</nav>
+            <div className="p-3.5 border-t border-[#F1F3F5] shrink-0">{renderWorkspaceFooter()}</div>
+          </div>
+        </aside>
+
+        {/* Active Portal Module Canvas */}
+        <main className="flex-1 min-w-0">
+          <div className="max-w-[1340px] w-full mx-auto px-3 sm:px-6 py-4 sm:py-6 md:py-7">
+            {/* Compact Mobile Active Section Bar */}
+            <div className="lg:hidden mb-4 flex items-center justify-between gap-2 bg-white rounded-[14px] border border-[#E9EBED] px-3.5 py-2.5 shadow-[0_4px_14px_rgba(46,67,77,0.04)] no-print">
+              <div className="flex items-center gap-2 min-w-0">
+                <activeNav.icon className="w-4 h-4 text-[#DB261E] shrink-0" />
+                <span className="font-heading text-[15px] font-bold text-[#101E32] truncate">
+                  {activeNav.label}
+                </span>
               </div>
-            )}
-          </aside>
+              <button
+                type="button"
+                onClick={() => setMobileDrawerOpen(true)}
+                className="inline-flex items-center gap-1.5 rounded-full bg-[#FFF0F2] border border-[#FFE3E6] text-[#DB261E] px-3 py-1 text-[12px] font-extrabold cursor-pointer shrink-0"
+              >
+                <Menu className="w-3.5 h-3.5" />
+                Menu
+              </button>
+            </div>
 
-          {/* Active Portal Module Canvas */}
-          <main className="lg:col-span-9 xl:col-span-10 min-w-0">
             {activeTab === 'overview' && (
               <OverviewTab
                 data={overview}
                 onInspectReport={(rep) => setInspectedReport(rep)}
                 onFulfillRequest={(req) => {
                   setPreselectedRequest(req);
-                  setActiveTab('vault');
+                  handleSelectTab('vault');
                 }}
-                onJumpTab={(tab) => setActiveTab(tab)}
+                onJumpTab={(tab) => handleSelectTab(tab)}
               />
             )}
 
@@ -277,8 +425,8 @@ export const PortalPage: React.FC = () => {
                 onMessageSent={loadPortalData}
               />
             )}
-          </main>
-        </div>
+          </div>
+        </main>
       </div>
 
       {inspectedReport && (

@@ -24,8 +24,8 @@ export const DEFAULT_PUBLIC_SITE_CONFIG: SiteConfig = {
       primaryTo: '#pricing',
       secondaryLabel: 'Book Free Discovery',
       secondaryTo: '/book',
-      image: '/images/hero-advisor.jpg',
-      imageAlt: 'CFOFirmLab Lead Fractional CFO and CPA in bright modern advisory office',
+      image: '/Homepage/hero-section.jpg',
+      imageAlt: 'Indonesian Managing CPA and startup founder reviewing quarterly financials in Jakarta SCBD office',
       showDock: true,
     },
     {

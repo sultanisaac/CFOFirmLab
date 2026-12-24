@@ -14,9 +14,13 @@ import {
   Home,
   LayoutDashboard,
   LogOut,
+  Menu,
   MessageSquare,
+  PanelLeftClose,
+  PanelLeftOpen,
   Settings,
   Users,
+  X,
 } from 'lucide-react';
 import { BrandMark } from '../components/BrandMark';
 import { AdminBillingXenditTab } from '../components/admin/AdminBillingXenditTab';
@@ -48,6 +52,8 @@ import type {
 export const AdminPage: React.FC = () => {
   const router = useRouter();
   const [activeTab, setActiveTab] = useState<AdminModuleTab>('overview');
+  const [desktopSidebarOpen, setDesktopSidebarOpen] = useState(true);
+  const [mobileDrawerOpen, setMobileDrawerOpen] = useState(false);
   const [loading, setLoading] = useState(true);
 
   const [overview, setOverview] = useState<AdminOverviewData | null>(null);
@@ -119,6 +125,15 @@ export const AdminPage: React.FC = () => {
     loadAdminData();
   }, [loadAdminData]);
 
+  useEffect(() => {
+    if (!mobileDrawerOpen) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setMobileDrawerOpen(false);
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [mobileDrawerOpen]);
+
   const handleSignOut = async () => {
     try {
       await adminApiRequest('/api/auth/admin/logout', { method: 'POST' });
@@ -182,17 +197,118 @@ export const AdminPage: React.FC = () => {
     { id: 'settings', label: 'Firm Settings', icon: Settings },
   ];
 
+  const activeNav = navItems.find((item) => item.id === activeTab) || navItems[0];
+  const totalMenuNotifications =
+    overview.kpis.pendingReviewDocsCount + overview.kpis.unreadMessagesCount;
+
+  const handleSelectTab = (tab: AdminModuleTab) => {
+    setActiveTab(tab);
+    setMobileDrawerOpen(false);
+  };
+
   const handleJumpTab = (tab: AdminModuleTab, clientId?: string) => {
     if (clientId) setFocusedClientId(clientId);
     setActiveTab(tab);
+    setMobileDrawerOpen(false);
   };
+
+  const renderNavList = () => (
+    <div className="space-y-1">
+      <div className="px-3 pb-2 text-[11px] font-extrabold uppercase tracking-wider text-[#7B858A]">
+        Back Office Modules
+      </div>
+      {navItems.map((item) => {
+        const Icon = item.icon;
+        const active = activeTab === item.id;
+        return (
+          <button
+            key={item.id}
+            type="button"
+            onClick={() => handleSelectTab(item.id)}
+            className={`relative w-full flex items-center justify-between gap-2 px-3.5 py-2.5 rounded-[12px] text-left font-heading text-[14px] font-bold transition-all cursor-pointer ${
+              active
+                ? 'bg-[#FFF0F2] text-[#DB261E]'
+                : 'text-[#2E434D] hover:bg-[#F7F7F7] hover:text-[#DB261E]'
+            }`}
+          >
+            {active && (
+              <span
+                className="absolute left-0 top-2 bottom-2 w-[3.5px] rounded-r-full bg-[#DB261E]"
+                aria-hidden="true"
+              />
+            )}
+            <span className="inline-flex items-center gap-2.5 min-w-0">
+              <Icon className="w-4 h-4 shrink-0" />
+              <span className="truncate">{item.label}</span>
+            </span>
+            {typeof item.badge === 'number' && item.badge > 0 && (
+              <span className="rounded-full bg-[#DB261E] text-white text-[10.5px] font-extrabold px-2 py-0.5 leading-none shrink-0">
+                {item.badge}
+              </span>
+            )}
+          </button>
+        );
+      })}
+    </div>
+  );
+
+  const renderStaffFooter = () => (
+    <div className="rounded-[14px] bg-[#F8FAFD] border border-[#E9EBED] p-3.5 text-[12.5px] text-[#4B5660]">
+      <div className="flex items-center gap-2.5">
+        <span className="w-9 h-9 rounded-[10px] bg-[#101E32] text-white font-heading font-bold text-[13px] inline-flex items-center justify-center shrink-0">
+          {overview.admin.initials}
+        </span>
+        <div className="min-w-0">
+          <div className="font-heading text-[14px] font-bold text-[#101E32] truncate leading-tight">
+            {overview.admin.fullName}
+          </div>
+          <div className="text-[#DB261E] font-bold text-[11.5px] truncate">
+            {overview.admin.role}
+          </div>
+        </div>
+      </div>
+      <p className="mt-2.5 leading-relaxed text-[12px] text-[#7B858A]">
+        All 10 modules sync live via Upstash Redis across public pages and client portals.
+      </p>
+    </div>
+  );
 
   return (
     <div className="min-h-screen bg-[#F5F5F5] flex flex-col">
-      {/* Sticky Crisp White Top Bar (Mobile Compact, Zero Clipping) */}
+      {/* Sticky Crisp White Top Bar */}
       <header className="sticky top-0 z-40 bg-white border-b border-[#E9EBED] shadow-[0_2px_16px_rgba(16,30,50,0.04)] no-print">
-        <div className="max-w-[1440px] mx-auto px-3 sm:px-6 min-h-[68px] py-2 flex items-center justify-between gap-2 sm:gap-4">
+        <div className="w-full px-3 sm:px-5 h-[66px] flex items-center justify-between gap-2 sm:gap-4">
           <div className="flex items-center gap-2 sm:gap-3 min-w-0">
+            {/* Mobile Slide-Out Drawer Toggle */}
+            <button
+              type="button"
+              onClick={() => setMobileDrawerOpen(true)}
+              aria-label="Open admin menu"
+              className="lg:hidden relative inline-flex items-center justify-center w-10 h-10 rounded-[12px] border border-[#E9EBED] bg-[#F8FAFD] hover:bg-[#FFF0F2] hover:border-[#FFE3E6] text-[#2E434D] hover:text-[#DB261E] transition-colors cursor-pointer shrink-0"
+            >
+              <Menu className="w-5 h-5" />
+              {totalMenuNotifications > 0 && (
+                <span className="absolute -top-1 -right-1 w-4 h-4 rounded-full bg-[#DB261E] text-white text-[9.5px] font-extrabold inline-flex items-center justify-center">
+                  {totalMenuNotifications > 9 ? '9+' : totalMenuNotifications}
+                </span>
+              )}
+            </button>
+
+            {/* Desktop Open / Close Sidebar Toggle */}
+            <button
+              type="button"
+              onClick={() => setDesktopSidebarOpen((prev) => !prev)}
+              aria-label={desktopSidebarOpen ? 'Close sidebar menu' : 'Open sidebar menu'}
+              title={desktopSidebarOpen ? 'Close sidebar' : 'Open sidebar'}
+              className="hidden lg:inline-flex items-center justify-center w-10 h-10 rounded-[12px] border border-[#E9EBED] bg-[#F8FAFD] hover:bg-[#FFF0F2] hover:border-[#FFE3E6] text-[#2E434D] hover:text-[#DB261E] transition-colors cursor-pointer shrink-0"
+            >
+              {desktopSidebarOpen ? (
+                <PanelLeftClose className="w-5 h-5" />
+              ) : (
+                <PanelLeftOpen className="w-5 h-5" />
+              )}
+            </button>
+
             <Link href="/" className="shrink-0">
               <BrandMark size="sm" showSubtitle={false} />
             </Link>
@@ -201,7 +317,7 @@ export const AdminPage: React.FC = () => {
             </span>
             <button
               type="button"
-              onClick={() => setActiveTab('documents')}
+              onClick={() => handleSelectTab('documents')}
               className="hidden md:inline-flex items-center gap-1.5 rounded-full bg-[#FFF0F2] border border-[#FFE3E6] text-[#DB261E] text-[12px] font-extrabold px-3 py-1 cursor-pointer hover:bg-[#FFE3E6]/60 transition-colors shrink-0"
             >
               Pending Review: {overview.kpis.pendingReviewDocsCount}
@@ -235,62 +351,100 @@ export const AdminPage: React.FC = () => {
         </div>
       </header>
 
-      {/* Main Console Layout */}
-      <div className="flex-1 max-w-[1440px] w-full mx-auto px-3 sm:px-6 py-5 md:py-7">
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 lg:gap-6 items-start">
-          {/* Navigation Rail (Scrollable Mobile Strip / Sticky Desktop Rail) */}
-          <aside className="lg:col-span-3 xl:col-span-2 lg:sticky lg:top-[90px] no-print min-w-0">
-            <nav
-              aria-label="Firm Admin Navigation"
-              className="bg-white rounded-[16px] border border-[#E9EBED] p-2 shadow-[0_8px_22px_rgba(46,67,77,0.04)] flex lg:flex-col gap-1 overflow-x-auto no-scrollbar"
-            >
-              {navItems.map((item) => {
-                const Icon = item.icon;
-                const active = activeTab === item.id;
-                return (
-                  <button
-                    key={item.id}
-                    type="button"
-                    onClick={() => setActiveTab(item.id)}
-                    className={`relative flex items-center justify-between gap-2 px-3 py-2.5 rounded-[12px] text-left font-heading text-[13.5px] font-bold transition-all whitespace-nowrap cursor-pointer shrink-0 ${
-                      active
-                        ? 'bg-[#FFF0F2] text-[#DB261E]'
-                        : 'text-[#2E434D] hover:bg-[#F7F7F7] hover:text-[#DB261E]'
-                    }`}
-                  >
-                    {active && (
-                      <span
-                        className="hidden lg:block absolute left-0 top-2 bottom-2 w-[3.5px] rounded-r-full bg-[#DB261E]"
-                        aria-hidden="true"
-                      />
-                    )}
-                    <span className="inline-flex items-center gap-2">
-                      <Icon className="w-4 h-4 shrink-0" />
-                      {item.label}
-                    </span>
-                    {typeof item.badge === 'number' && item.badge > 0 && (
-                      <span className="rounded-full bg-[#DB261E] text-white text-[10.5px] font-extrabold px-1.5 py-0.5 leading-none">
-                        {item.badge}
-                      </span>
-                    )}
-                  </button>
-                );
-              })}
-            </nav>
-
-            <div className="hidden lg:block mt-4 rounded-[16px] bg-white border border-[#E9EBED] p-4 text-[12.5px] text-[#4B5660]">
-              <div className="font-heading text-[14px] font-bold text-[#101E32]">
-                {overview.admin.fullName}
-              </div>
-              <div className="text-[#DB261E] font-bold text-[12px]">{overview.admin.role}</div>
-              <p className="mt-2 leading-relaxed text-[#7B858A]">
-                All 10 modules sync live via Upstash Redis across public pages and client portals.
-              </p>
+      {/* Mobile Slide-Out Sidebar Drawer */}
+      <div
+        className={`lg:hidden fixed inset-0 z-50 no-print transition-opacity duration-200 ${
+          mobileDrawerOpen ? 'opacity-100 pointer-events-auto' : 'opacity-0 pointer-events-none'
+        }`}
+        aria-hidden={!mobileDrawerOpen}
+      >
+        <div
+          className="absolute inset-0 bg-[#101E32]/45 backdrop-blur-[2px]"
+          onClick={() => setMobileDrawerOpen(false)}
+        />
+        <aside
+          aria-label="Firm Admin Mobile Navigation"
+          className={`relative w-[290px] max-w-[86vw] h-full bg-white shadow-2xl border-r border-[#E9EBED] flex flex-col transition-transform duration-200 ease-out ${
+            mobileDrawerOpen ? 'translate-x-0' : '-translate-x-full'
+          }`}
+        >
+          <div className="px-4 h-[66px] border-b border-[#E9EBED] flex items-center justify-between gap-2 shrink-0">
+            <div className="flex items-center gap-2">
+              <BrandMark size="sm" showSubtitle={false} />
+              <span className="rounded-full bg-[#101E32] text-white text-[10.5px] font-extrabold px-2 py-0.5">
+                Admin
+              </span>
             </div>
-          </aside>
+            <button
+              type="button"
+              onClick={() => setMobileDrawerOpen(false)}
+              aria-label="Close menu"
+              className="w-9 h-9 rounded-[10px] border border-[#E9EBED] bg-[#F8FAFD] text-[#4B5660] hover:text-[#DB261E] inline-flex items-center justify-center cursor-pointer"
+            >
+              <X className="w-4 h-4" />
+            </button>
+          </div>
 
-          {/* Active Admin Module */}
-          <main className="lg:col-span-9 xl:col-span-10 min-w-0">
+          <nav className="flex-1 overflow-y-auto p-3.5">{renderNavList()}</nav>
+
+          <div className="p-3.5 border-t border-[#E9EBED] space-y-2.5 shrink-0">
+            {renderStaffFooter()}
+            <div className="grid grid-cols-2 gap-2">
+              <Link
+                href="/portal"
+                onClick={() => setMobileDrawerOpen(false)}
+                className="btn-pill btn-header-outline text-[12px] py-2 px-2.5 justify-center"
+              >
+                Client Portal
+              </Link>
+              <button
+                type="button"
+                onClick={handleSignOut}
+                className="btn-pill bg-[#F5F5F5] border border-[#E9EBED] text-[#2E434D] text-[12px] py-2 px-2.5 justify-center"
+              >
+                Sign Out
+              </button>
+            </div>
+          </div>
+        </aside>
+      </div>
+
+      {/* Main Shell: Collapsible Desktop Left Sidebar + Fluid Content Area */}
+      <div className="flex-1 flex min-w-0">
+        {/* Desktop Collapsible Sidebar */}
+        <aside
+          aria-label="Firm Admin Sidebar Navigation"
+          className={`hidden lg:flex flex-col shrink-0 bg-white border-r border-[#E9EBED] sticky top-[66px] h-[calc(100vh-66px)] transition-all duration-200 ease-out no-print overflow-hidden ${
+            desktopSidebarOpen ? 'w-[264px] opacity-100' : 'w-0 border-r-0 opacity-0 pointer-events-none'
+          }`}
+        >
+          <div className="w-[264px] h-full flex flex-col">
+            <nav className="flex-1 overflow-y-auto p-3.5">{renderNavList()}</nav>
+            <div className="p-3.5 border-t border-[#F1F3F5] shrink-0">{renderStaffFooter()}</div>
+          </div>
+        </aside>
+
+        {/* Active Admin Module Canvas */}
+        <main className="flex-1 min-w-0">
+          <div className="max-w-[1360px] w-full mx-auto px-3 sm:px-6 py-4 sm:py-6 md:py-7">
+            {/* Compact Mobile Active Section Bar */}
+            <div className="lg:hidden mb-4 flex items-center justify-between gap-2 bg-white rounded-[14px] border border-[#E9EBED] px-3.5 py-2.5 shadow-[0_4px_14px_rgba(46,67,77,0.04)] no-print">
+              <div className="flex items-center gap-2 min-w-0">
+                <activeNav.icon className="w-4 h-4 text-[#DB261E] shrink-0" />
+                <span className="font-heading text-[15px] font-bold text-[#101E32] truncate">
+                  {activeNav.label}
+                </span>
+              </div>
+              <button
+                type="button"
+                onClick={() => setMobileDrawerOpen(true)}
+                className="inline-flex items-center gap-1.5 rounded-full bg-[#FFF0F2] border border-[#FFE3E6] text-[#DB261E] px-3 py-1 text-[12px] font-extrabold cursor-pointer shrink-0"
+              >
+                <Menu className="w-3.5 h-3.5" />
+                All Modules
+              </button>
+            </div>
+
             {activeTab === 'overview' && (
               <AdminOverviewTab data={overview} onJumpTab={handleJumpTab} />
             )}
@@ -379,8 +533,8 @@ export const AdminPage: React.FC = () => {
                 onDataChanged={loadAdminData}
               />
             )}
-          </main>
-        </div>
+          </div>
+        </main>
       </div>
 
       {inspectedInvoice && (
