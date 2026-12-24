@@ -1,5 +1,8 @@
+'use client';
+
 import React, { useEffect, useRef, useState } from 'react';
-import { Link, useLocation, useNavigate } from 'react-router-dom';
+import Link from 'next/link';
+import { usePathname, useRouter } from 'next/navigation';
 import {
   ArrowRight,
   BarChart3,
@@ -13,18 +16,18 @@ import {
 import { BrandMark } from './BrandMark';
 
 export const SiteHeader: React.FC = () => {
-  const location = useLocation();
-  const navigate = useNavigate();
+  const pathname = usePathname();
+  const router = useRouter();
   const [servicesOpen, setServicesOpen] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
   const [activeHash, setActiveHash] = useState('');
   const dropdownRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
-    setActiveHash(location.hash || '');
+    setActiveHash(typeof window !== 'undefined' ? window.location.hash || '' : '');
     setMobileOpen(false);
     setServicesOpen(false);
-  }, [location.pathname, location.hash]);
+  }, [pathname]);
 
   useEffect(() => {
     const handleOutside = (e: MouseEvent) => {
@@ -39,8 +42,8 @@ export const SiteHeader: React.FC = () => {
   const handleSectionLink = (hash: string) => {
     setServicesOpen(false);
     setMobileOpen(false);
-    if (location.pathname !== '/') {
-      navigate(`/${hash}`);
+    if (pathname !== '/') {
+      router.push(`/${hash}`);
       return;
     }
     const id = hash.replace('#', '');
@@ -52,13 +55,13 @@ export const SiteHeader: React.FC = () => {
     }
   };
 
-  const isHomeActive = location.pathname === '/' && !activeHash;
+  const isHomeActive = pathname === '/' && !activeHash;
   const isServicesActive =
-    location.pathname === '/' &&
+    pathname === '/' &&
     ['#bookkeeping', '#tax-strategy', '#fractional-cfo'].includes(activeHash);
-  const isPricingActive = location.pathname === '/' && activeHash === '#pricing';
-  const isHowActive = location.pathname === '/' && activeHash === '#how-it-works';
-  const isFaqActive = location.pathname === '/' && activeHash === '#faq';
+  const isPricingActive = pathname === '/' && activeHash === '#pricing';
+  const isHowActive = pathname === '/' && activeHash === '#how-it-works';
+  const isFaqActive = pathname === '/' && activeHash === '#faq';
 
   const navLinkClass = (active: boolean) =>
     `relative font-nav text-[16px] font-semibold px-1 py-2 transition-colors cursor-pointer inline-flex items-center gap-1 ${
@@ -70,7 +73,7 @@ export const SiteHeader: React.FC = () => {
       <div className="max-w-[1260px] mx-auto h-full px-4 sm:px-6 lg:px-8 flex items-center justify-between gap-4">
         {/* Left Brand */}
         <Link
-          to="/"
+          href="/"
           onClick={() => {
             setActiveHash('');
             window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -83,7 +86,7 @@ export const SiteHeader: React.FC = () => {
         {/* Center Navigation */}
         <nav className="hidden lg:flex items-center gap-7" aria-label="Primary Navigation">
           <Link
-            to="/"
+            href="/"
             onClick={() => {
               setActiveHash('');
               window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -210,11 +213,11 @@ export const SiteHeader: React.FC = () => {
 
         {/* Right Dual Action Pills */}
         <div className="hidden lg:flex items-center gap-3">
-          <Link to="/portal" className="btn-pill btn-header-outline">
+          <Link href="/portal" className="btn-pill btn-header-outline">
             <BarChart3 className="w-4 h-4" />
             Client Portal
           </Link>
-          <Link to="/book" className="btn-pill btn-header-solid">
+          <Link href="/book" className="btn-pill btn-header-solid">
             Book Discovery Call
           </Link>
         </div>
@@ -236,7 +239,7 @@ export const SiteHeader: React.FC = () => {
         <div className="lg:hidden fixed inset-x-0 top-[70px] sm:top-[79px] bottom-0 bg-white z-50 overflow-y-auto border-t border-[#E9EBED] px-5 py-6">
           <div className="flex flex-col gap-2">
             <Link
-              to="/"
+              href="/"
               onClick={() => setMobileOpen(false)}
               className="font-nav text-[17px] font-bold text-[#2E434D] py-3 border-b border-[#F1F3F5]"
             >
@@ -295,14 +298,14 @@ export const SiteHeader: React.FC = () => {
             </button>
 
             <div className="pt-5 flex flex-col gap-3">
-              <Link to="/book" className="btn-pill btn-header-solid w-full justify-center py-3.5">
+              <Link href="/book" className="btn-pill btn-header-solid w-full justify-center py-3.5">
                 Book Discovery Call
                 <ArrowRight className="w-4 h-4" />
               </Link>
-              <Link to="/retainer" className="btn-pill btn-section-secondary w-full justify-center py-3">
+              <Link href="/retainer" className="btn-pill btn-section-secondary w-full justify-center py-3">
                 Start Monthly Retainer
               </Link>
-              <Link to="/portal" className="btn-pill btn-header-outline w-full justify-center py-3">
+              <Link href="/portal" className="btn-pill btn-header-outline w-full justify-center py-3">
                 Client Portal Login
               </Link>
             </div>

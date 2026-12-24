@@ -1,0 +1,324 @@
+@import "tailwindcss";
+
+:root {
+  /* Primary Crimson & Variants */
+  --crimson: #DB261E;
+  --crimson-header: #DD2B23;
+  --crimson-nav: #D9251B;
+  --crimson-deep: #A82622;
+  --crimson-text: #C52327;
+  --crimson-vivid: #D21A22;
+
+  /* Navy & Slate Headings */
+  --hero-navy: #101E32;
+  --hero-navy-deep: #042A4E;
+  --slate-heading: #2E434D;
+
+  /* Body & Muted Neutrals */
+  --body-base: #333333;
+  --hero-subcopy: #334155;
+  --eyebrow: #3F4850;
+  --secondary-pill: #303743;
+  --muted-body: #4B5660;
+  --caption: #7B858A;
+
+  /* Light Surfaces */
+  --surface-white: #FFFFFF;
+  --surface-light: #F5F5F5;
+  --surface-featured: #F7F7F7;
+  --surface-hero: #F8FAFD;
+  --frame-bg: #EDF2F7;
+
+  /* Soft Blush Accents */
+  --blush-50: #FFF0F2;
+  --blush-100: #FCE7E5;
+  --blush-200: #FFE3E6;
+
+  /* Borders */
+  --border-card: #E9EBED;
+  --border-featured: #EEEEEE;
+  --border-hairline: rgba(46, 67, 77, 0.06);
+  --border-hero-pill: rgba(167, 37, 46, 0.22);
+  --border-ghost: rgba(255, 255, 255, 0.68);
+
+  /* Semantic Status (Portal) */
+  --status-ok: #15803D;
+  --status-ok-bg: #DCFCE7;
+  --status-warn: #B45309;
+  --status-warn-bg: #FEF3C7;
+  --status-alert: #DB261E;
+  --status-alert-bg: #FFF0F2;
+}
+
+@layer base {
+  html {
+    scroll-behavior: smooth;
+    font-family: var(--font-body), "Nunito Sans", -apple-system, BlinkMacSystemFont, sans-serif;
+    color: var(--body-base);
+    background-color: var(--surface-white);
+    overflow-x: clip;
+  }
+
+  body {
+    margin: 0;
+    overflow-x: clip;
+    background-color: var(--surface-white);
+    color: var(--body-base);
+  }
+}
+
+/* Typography Helpers */
+.font-hero {
+  font-family: var(--font-hero), "Inter", -apple-system, BlinkMacSystemFont, sans-serif;
+}
+
+.font-heading {
+  font-family: var(--font-heading), "Baloo 2", cursive, sans-serif;
+}
+
+.font-nav {
+  font-family: var(--font-nav), "Nunito", sans-serif;
+}
+
+.font-body {
+  font-family: var(--font-body), "Nunito Sans", sans-serif;
+}
+
+/* Exact Gradient Recipes */
+.hero-headline-gradient {
+  background: linear-gradient(100deg, #101E32 0%, #14253C 39%, #403047 57%, #8B2636 76%, #D21A22 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+.hero-white-veil {
+  background: linear-gradient(
+    90deg,
+    rgba(255, 255, 255, 0.96) 0%,
+    rgba(255, 255, 255, 0.88) 40%,
+    rgba(255, 255, 255, 0.28) 74%,
+    rgba(255, 255, 255, 0) 100%
+  );
+}
+
+@media (max-width: 1023px) {
+  .hero-white-veil {
+    background: linear-gradient(
+      180deg,
+      rgba(255, 255, 255, 0.96) 0%,
+      rgba(255, 255, 255, 0.92) 60%,
+      rgba(255, 255, 255, 0.78) 100%
+    );
+  }
+}
+
+.crimson-stats-gradient {
+  background: linear-gradient(90deg, rgba(219, 38, 30, 0.96), rgba(219, 38, 30, 0.91) 52%, rgba(185, 59, 51, 0.92));
+}
+
+.crimson-discovery-gradient {
+  background: linear-gradient(90deg, rgba(219, 38, 30, 0.96), rgba(219, 38, 30, 0.92) 48%, rgba(219, 38, 30, 0.78));
+}
+
+.crimson-bottom-cta {
+  background: linear-gradient(110deg, #EA302A 0%, #E92520 58%, #E51F1A 100%);
+}
+
+.blush-icon-tile {
+  background: linear-gradient(135deg, #FFF3F3 0%, #FFE3E6 100%);
+}
+
+/* Signature 8 Pill Button Variants with mobile-safe wrapping */
+.btn-pill {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  border-radius: 999px;
+  font-family: var(--font-body), "Nunito Sans", sans-serif;
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 1.25;
+  text-align: center;
+  max-width: 100%;
+  white-space: normal;
+  transition: transform 0.18s ease, box-shadow 0.18s ease, background-color 0.18s ease, border-color 0.18s ease, color 0.18s ease;
+  cursor: pointer;
+}
+
+@media (min-width: 640px) {
+  .btn-pill {
+    font-size: 14.5px;
+    line-height: 1.1;
+    white-space: nowrap;
+  }
+}
+
+.btn-pill:active {
+  transform: translateY(1px);
+}
+
+.btn-header-outline {
+  background: #FFFFFF;
+  border: 1px solid #DD2B23;
+  color: #DB261E;
+  padding: 0.62rem 1.05rem;
+}
+.btn-header-outline:hover {
+  background: #FFF0F2;
+  box-shadow: 0 4px 12px rgba(219, 38, 30, 0.1);
+}
+
+.btn-header-solid {
+  background: #DD2B23;
+  border: 1px solid #DD2B23;
+  color: #FFFFFF;
+  padding: 0.62rem 1.15rem;
+  box-shadow: 0 6px 14px rgba(221, 43, 35, 0.18);
+}
+.btn-header-solid:hover {
+  background: #C52327;
+  border-color: #C52327;
+  transform: translateY(-1px);
+}
+
+.btn-hero-primary {
+  font-family: var(--font-hero), "Inter", sans-serif;
+  font-weight: 700;
+  background: linear-gradient(90deg, #980000 0%, #C8000B 52%, #FA001C 100%);
+  color: #FFFFFF;
+  padding: 0.88rem 1.45rem;
+  box-shadow: 0 8px 20px rgba(130, 0, 0, 0.16);
+}
+.btn-hero-primary:hover {
+  filter: brightness(1.05);
+  transform: translateY(-1px);
+  box-shadow: 0 12px 24px rgba(130, 0, 0, 0.24);
+}
+
+.btn-hero-secondary {
+  font-family: var(--font-hero), "Inter", sans-serif;
+  font-weight: 700;
+  background: rgba(255, 255, 255, 0.92);
+  color: #303743;
+  border: 1px solid rgba(167, 37, 46, 0.22);
+  padding: 0.56rem 0.65rem 0.56rem 1.25rem;
+  box-shadow: 0 5px 20px rgba(44, 46, 54, 0.07);
+}
+.btn-hero-secondary:hover {
+  background: #FFFFFF;
+  border-color: rgba(219, 38, 30, 0.45);
+  transform: translateY(-1px);
+}
+
+.btn-section-primary {
+  background: #DB261E;
+  border: 1px solid #DB261E;
+  color: #FFFFFF;
+  padding: 0.82rem 1.45rem;
+  box-shadow: 0 7px 16px rgba(219, 38, 30, 0.14);
+}
+.btn-section-primary:hover {
+  background: #C52327;
+  border-color: #C52327;
+  transform: translateY(-1px);
+  box-shadow: 0 10px 20px rgba(219, 38, 30, 0.22);
+}
+
+.btn-section-secondary {
+  background: #FFFFFF;
+  border: 1px solid #DB261E;
+  color: #DB261E;
+  padding: 0.82rem 1.4rem;
+}
+.btn-section-secondary:hover {
+  background: #FFF0F2;
+  transform: translateY(-1px);
+}
+
+.btn-on-crimson-white {
+  background: #FFFFFF;
+  border: 1px solid #FFFFFF;
+  color: #A82622;
+  padding: 0.85rem 1.45rem;
+  box-shadow: 0 7px 16px rgba(80, 20, 20, 0.12);
+}
+.btn-on-crimson-white:hover {
+  background: #FFF7F7;
+  transform: translateY(-1px);
+  box-shadow: 0 10px 20px rgba(80, 20, 20, 0.18);
+}
+
+.btn-on-crimson-ghost {
+  background: transparent;
+  border: 1px solid rgba(255, 255, 255, 0.68);
+  color: #FFFFFF;
+  padding: 0.85rem 1.4rem;
+}
+.btn-on-crimson-ghost:hover {
+  background: rgba(255, 255, 255, 0.12);
+  border-color: #FFFFFF;
+  transform: translateY(-1px);
+}
+
+/* Elevated Cards & Surfaces */
+.card-elevated {
+  background: #FFFFFF;
+  border: 1px solid #E9EBED;
+  border-radius: 16px;
+  box-shadow: 0 10px 28px rgba(46, 67, 77, 0.067);
+}
+
+.card-featured {
+  background: #F7F7F7;
+  border: 1px solid #EEEEEE;
+  border-radius: 16px;
+}
+
+.header-shadow {
+  box-shadow: 0 0 40px rgba(0, 0, 0, 0.08);
+}
+
+/* Signature Dot Grid Background for Framed Editorial Advisor Visuals */
+.dot-grid-pattern {
+  background-image: radial-gradient(rgba(46, 67, 77, 0.16) 1.5px, transparent 1.5px);
+  background-size: 16px 16px;
+}
+
+/* Clean Scrollbar Hide for Horizontal Mobile Pill Strips */
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+/* Smooth Marquee for Tech Stack Bar */
+@keyframes marqueeScroll {
+  0% {
+    transform: translateX(0);
+  }
+  100% {
+    transform: translateX(-50%);
+  }
+}
+
+.animate-marquee {
+  display: flex;
+  width: max-content;
+  animation: marqueeScroll 32s linear infinite;
+}
+
+.animate-marquee:hover {
+  animation-play-state: paused;
+}
+
+/* Print Styles for Receipts & Financial Statements */
+@media print {
+  .no-print {
+    display: none !important;
+  }
+}
+

@@ -1,5 +1,7 @@
+'use client';
+
 import React, { useState } from 'react';
-import { Link } from 'react-router-dom';
+import Link from 'next/link';
 import {
   ArrowRight,
   ChevronDown,
@@ -210,14 +212,14 @@ export const PricingSection: React.FC<PricingSectionProps> = ({ siteConfig }) =>
                 {/* Dual CTAs carrying tier + billing forward */}
                 <div className="mt-7 pt-5 border-t border-[#F1F3F5] flex flex-col gap-2.5">
                   <Link
-                    to={`/book?tier=${tier.slug}&billing=${billing}`}
+                    href={`/book?tier=${tier.slug}&billing=${billing}`}
                     className="btn-pill btn-section-primary w-full justify-center py-3.5"
                   >
                     Book Discovery Call
                     <ArrowRight className="w-4 h-4 shrink-0" />
                   </Link>
                   <Link
-                    to={`/retainer?tier=${tier.slug}&billing=${billing}`}
+                    href={`/retainer?tier=${tier.slug}&billing=${billing}`}
                     className="btn-pill btn-section-secondary w-full justify-center py-3"
                   >
                     Start Retainer Now
@@ -269,7 +271,7 @@ export const PricingSection: React.FC<PricingSectionProps> = ({ siteConfig }) =>
                   </p>
                 </div>
                 <Link
-                  to={`/retainer?tier=${recommendedSlug || 'growth'}&billing=${billing}&addon=${addon.id}`}
+                  href={`/retainer?tier=${recommendedSlug || 'growth'}&billing=${billing}&addon=${addon.id}`}
                   className="inline-flex items-center gap-1.5 text-[13.5px] font-bold text-[#DB261E] hover:underline"
                 >
                   <PlusCircle className="w-4 h-4" />

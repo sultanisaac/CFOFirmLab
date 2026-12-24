@@ -1,4 +1,6 @@
 node_modules/
+.next/
+out/
 dist/
 .vercel/
 .env
@@ -6,6 +8,8 @@ dist/
 .env.*.local
 *.log
 .DS_Store
-server/data/db.json
-server/data/*.tmp
-server/uploads/*
+next-env.d.ts
+*.tsbuildinfo
+.local-kv/
+server/data/
+server/uploads/

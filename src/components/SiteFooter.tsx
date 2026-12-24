@@ -1,5 +1,7 @@
+'use client';
+
 import React, { useState } from 'react';
-import { Link } from 'react-router-dom';
+import Link from 'next/link';
 import { CheckCircle2, Mail, MapPin, Phone, ShieldCheck, X } from 'lucide-react';
 import { BrandMark } from './BrandMark';
 import { useSiteConfig } from '../lib/useSiteConfig';
@@ -9,7 +11,7 @@ export const SiteFooter: React.FC<{
   topSurface?: 'light' | 'white';
   siteConfig?: SiteConfig;
 }> = ({ topSurface = 'light', siteConfig }) => {
-  const { config: loadedConfig } = useSiteConfig();
+  const { config: loadedConfig } = useSiteConfig(siteConfig);
   const contact = (siteConfig || loadedConfig).contact;
   const [legalModal, setLegalModal] = useState<'privacy' | 'terms' | null>(null);
 
@@ -22,7 +24,7 @@ export const SiteFooter: React.FC<{
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 pb-10 lg:pb-12 border-b border-[#E9EBED]">
               {/* Zone 1: Brand + CPA Credentials + Social */}
               <div className="lg:col-span-4 lg:pr-8 lg:border-r lg:border-[#E9EBED]">
-                <Link to="/">
+                <Link href="/">
                   <BrandMark size="md" />
                 </Link>
                 <p className="mt-4 text-[14.5px] leading-[1.65] text-[#4B5660]">
@@ -104,22 +106,22 @@ export const SiteFooter: React.FC<{
                   </h4>
                   <ul className="space-y-2.5 text-[14px] text-[#4B5660]">
                     <li>
-                      <Link to="/#bookkeeping" className="hover:text-[#DB261E] transition-colors">
+                      <Link href="/#bookkeeping" className="hover:text-[#DB261E] transition-colors">
                         Monthly Bookkeeping
                       </Link>
                     </li>
                     <li>
-                      <Link to="/#tax-strategy" className="hover:text-[#DB261E] transition-colors">
+                      <Link href="/#tax-strategy" className="hover:text-[#DB261E] transition-colors">
                         Proactive Tax Strategy
                       </Link>
                     </li>
                     <li>
-                      <Link to="/#fractional-cfo" className="hover:text-[#DB261E] transition-colors">
+                      <Link href="/#fractional-cfo" className="hover:text-[#DB261E] transition-colors">
                         Fractional CFO
                       </Link>
                     </li>
                     <li>
-                      <Link to="/#pricing" className="hover:text-[#DB261E] transition-colors">
+                      <Link href="/#pricing" className="hover:text-[#DB261E] transition-colors">
                         Catch-Up &amp; Tax Studies
                       </Link>
                     </li>
@@ -132,27 +134,27 @@ export const SiteFooter: React.FC<{
                   </h4>
                   <ul className="space-y-2.5 text-[14px] text-[#4B5660]">
                     <li>
-                      <Link to="/#pricing" className="hover:text-[#DB261E] transition-colors">
+                      <Link href="/#pricing" className="hover:text-[#DB261E] transition-colors">
                         Pricing Tiers
                       </Link>
                     </li>
                     <li>
-                      <Link to="/book" className="hover:text-[#DB261E] transition-colors">
+                      <Link href="/book" className="hover:text-[#DB261E] transition-colors">
                         Discovery Booking
                       </Link>
                     </li>
                     <li>
-                      <Link to="/retainer" className="hover:text-[#DB261E] transition-colors">
+                      <Link href="/retainer" className="hover:text-[#DB261E] transition-colors">
                         Retainer Checkout
                       </Link>
                     </li>
                     <li>
-                      <Link to="/portal" className="hover:text-[#DB261E] transition-colors font-semibold text-[#DB261E]">
+                      <Link href="/portal" className="hover:text-[#DB261E] transition-colors font-semibold text-[#DB261E]">
                         Client Portal →
                       </Link>
                     </li>
                     <li>
-                      <Link to="/admin" className="hover:text-[#DB261E] transition-colors text-[#7B858A]">
+                      <Link href="/admin" className="hover:text-[#DB261E] transition-colors text-[#7B858A]">
                         Firm Admin
                       </Link>
                     </li>
@@ -165,17 +167,17 @@ export const SiteFooter: React.FC<{
                   </h4>
                   <ul className="space-y-2.5 text-[14px] text-[#4B5660]">
                     <li>
-                      <Link to="/#how-it-works" className="hover:text-[#DB261E] transition-colors">
+                      <Link href="/#how-it-works" className="hover:text-[#DB261E] transition-colors">
                         How It Works
                       </Link>
                     </li>
                     <li>
-                      <Link to="/#faq" className="hover:text-[#DB261E] transition-colors">
+                      <Link href="/#faq" className="hover:text-[#DB261E] transition-colors">
                         Common Questions
                       </Link>
                     </li>
                     <li>
-                      <Link to="/portal/login" className="hover:text-[#DB261E] transition-colors">
+                      <Link href="/portal/login" className="hover:text-[#DB261E] transition-colors">
                         Demo Portal Workspace
                       </Link>
                     </li>
@@ -195,7 +197,7 @@ export const SiteFooter: React.FC<{
 
             {/* Bottom Legal Bar */}
             <div className="pt-6 flex flex-col sm:flex-row items-center justify-between gap-3 text-[13.5px] text-[#7B858A] text-center sm:text-left">
-              <div>© {new Date().getFullYear()} CFOFirmLab Advisory LLC. All rights reserved.</div>
+              <div suppressHydrationWarning>© {new Date().getFullYear()} CFOFirmLab Advisory LLC. All rights reserved.</div>
               <div className="flex items-center gap-5">
                 <button
                   type="button"

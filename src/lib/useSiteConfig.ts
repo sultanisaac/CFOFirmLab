@@ -1,3 +1,5 @@
+'use client';
+
 import { useEffect, useState } from 'react';
 import { apiRequest } from './api';
 import type { SiteConfig } from '../types';
@@ -188,11 +190,16 @@ export const DEFAULT_PUBLIC_SITE_CONFIG: SiteConfig = {
   comparisonMatrix: [],
 };
 
-export function useSiteConfig() {
-  const [config, setConfig] = useState<SiteConfig>(DEFAULT_PUBLIC_SITE_CONFIG);
-  const [loaded, setLoaded] = useState(false);
+export function useSiteConfig(initialConfig?: SiteConfig) {
+  const [config, setConfig] = useState<SiteConfig>(initialConfig || DEFAULT_PUBLIC_SITE_CONFIG);
+  const [loaded, setLoaded] = useState(Boolean(initialConfig));
 
   useEffect(() => {
+    if (initialConfig) {
+      setConfig(initialConfig);
+      setLoaded(true);
+      return;
+    }
     let active = true;
     apiRequest<SiteConfig>('/api/public/site-config')
       .then((res) => {
@@ -209,7 +216,7 @@ export function useSiteConfig() {
     return () => {
       active = false;
     };
-  }, []);
+  }, [initialConfig]);
 
   return { config, loaded };
 }

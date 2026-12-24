@@ -1,5 +1,7 @@
+'use client';
+
 import React, { useState } from 'react';
-import { Link } from 'react-router-dom';
+import Link from 'next/link';
 import {
   ArrowRight,
   CalendarCheck,
@@ -117,14 +119,14 @@ export const HeroCarousel: React.FC<HeroCarouselProps> = ({ slides }) => {
                   <ArrowRight className="w-4 h-4 shrink-0" />
                 </button>
               ) : (
-                <Link to={slide.primaryTo} className="btn-pill btn-hero-primary w-full sm:w-auto">
+                <Link href={slide.primaryTo} className="btn-pill btn-hero-primary w-full sm:w-auto">
                   {slide.primaryLabel}
                   <ArrowRight className="w-4 h-4 shrink-0" />
                 </Link>
               )}
 
               <Link
-                to={slide.secondaryTo}
+                href={slide.secondaryTo}
                 className="btn-pill btn-hero-secondary group w-full sm:w-auto justify-between sm:justify-center"
               >
                 <span>{slide.secondaryLabel}</span>
@@ -183,7 +185,7 @@ export const HeroCarousel: React.FC<HeroCarouselProps> = ({ slides }) => {
                       {inner}
                     </button>
                   ) : (
-                    <Link key={item.step} to={item.to} className="block w-full">
+                    <Link key={item.step} href={item.to} className="block w-full">
                       {inner}
                     </Link>
                   );

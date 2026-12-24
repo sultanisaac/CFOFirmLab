@@ -1,3 +1,5 @@
+'use client';
+
 import React, { useEffect, useState } from 'react';
 import {
   CheckCircle2,
@@ -7,7 +9,7 @@ import {
   Save,
   Trash2,
 } from 'lucide-react';
-import { Link } from 'react-router-dom';
+import Link from 'next/link';
 import { adminApiRequest } from '../../lib/api';
 import type { CurrencyCode, SiteConfig } from '../../types';
 
@@ -87,7 +89,7 @@ export const AdminCmsTab: React.FC<AdminCmsTabProps> = ({ siteConfig, onConfigSa
 
           <div className="flex flex-wrap items-center gap-2 shrink-0">
             <Link
-              to="/"
+              href="/"
               target="_blank"
               className="btn-pill btn-header-outline text-[12.5px] py-2 px-3.5"
             >

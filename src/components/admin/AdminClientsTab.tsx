@@ -1,5 +1,7 @@
+'use client';
+
 import React, { useMemo, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useRouter } from 'next/navigation';
 import {
   AlertCircle,
   ArrowRight,
@@ -51,7 +53,7 @@ export const AdminClientsTab: React.FC<AdminClientsTabProps> = ({
   onJumpToClientReports,
   onJumpToClientInbox,
 }) => {
-  const navigate = useNavigate();
+  const router = useRouter();
   const [query, setQuery] = useState('');
   const [selectedClientId, setSelectedClientId] = useState<string | null>(null);
   const [drawerTab, setDrawerTab] = useState<'retainer' | 'kpis' | 'invoices'>('retainer');
@@ -189,7 +191,7 @@ export const AdminClientsTab: React.FC<AdminClientsTabProps> = ({
         { method: 'POST' }
       );
       setAuthToken(res.token);
-      navigate('/portal');
+      router.push('/portal');
     } finally {
       setImpersonating(false);
     }

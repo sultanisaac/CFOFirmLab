@@ -1,5 +1,7 @@
+'use client';
+
 import React, { useState } from 'react';
-import { Link } from 'react-router-dom';
+import Link from 'next/link';
 import {
   ArrowRight,
   Award,
@@ -176,7 +178,7 @@ export const ServicePillars: React.FC = () => {
                   See Bookkeeping Tiers
                   <ArrowRight className="w-4 h-4 shrink-0" />
                 </a>
-                <Link to="/book?tier=core" className="btn-pill btn-section-secondary w-full sm:w-auto">
+                <Link href="/book?tier=core" className="btn-pill btn-section-secondary w-full sm:w-auto">
                   Book Discovery Call
                 </Link>
               </div>
@@ -328,11 +330,11 @@ export const ServicePillars: React.FC = () => {
               </div>
 
               <div className="mt-7 sm:mt-8 flex flex-col sm:flex-row sm:flex-wrap items-stretch sm:items-center gap-3">
-                <Link to="/book?tier=growth" className="btn-pill btn-section-primary w-full sm:w-auto">
+                <Link href="/book?tier=growth" className="btn-pill btn-section-primary w-full sm:w-auto">
                   Book Tax Diagnostic
                   <ArrowRight className="w-4 h-4 shrink-0" />
                 </Link>
-                <Link to="/retainer?tier=growth" className="btn-pill btn-section-secondary w-full sm:w-auto">
+                <Link href="/retainer?tier=growth" className="btn-pill btn-section-secondary w-full sm:w-auto">
                   Start Growth + Tax Tier
                 </Link>
               </div>
@@ -371,11 +373,11 @@ export const ServicePillars: React.FC = () => {
               </ul>
 
               <div className="mt-7 sm:mt-8 flex flex-col sm:flex-row sm:flex-wrap items-stretch sm:items-center gap-3">
-                <Link to="/portal" className="btn-pill btn-section-primary w-full sm:w-auto">
+                <Link href="/portal" className="btn-pill btn-section-primary w-full sm:w-auto">
                   Explore Demo Portal
                   <ArrowRight className="w-4 h-4 shrink-0" />
                 </Link>
-                <Link to="/book?tier=cfo" className="btn-pill btn-section-secondary w-full sm:w-auto">
+                <Link href="/book?tier=cfo" className="btn-pill btn-section-secondary w-full sm:w-auto">
                   Book CFO Scope Call
                 </Link>
               </div>
@@ -472,7 +474,7 @@ export const ServicePillars: React.FC = () => {
                       </span>
                     </div>
                     <Link
-                      to="/portal/login"
+                      href="/portal/login"
                       className="btn-pill btn-header-solid text-[13px] py-2 px-4 w-full sm:w-auto"
                     >
                       Launch Live Portal

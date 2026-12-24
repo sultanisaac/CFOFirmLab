@@ -1,5 +1,7 @@
+'use client';
+
 import React, { useState } from 'react';
-import { Link } from 'react-router-dom';
+import Link from 'next/link';
 import {
   ArrowRight,
   BarChart3,
@@ -95,7 +97,7 @@ export const OverviewTab: React.FC<OverviewTabProps> = ({
               Message Pod
             </button>
             <Link
-              to={`/book?tier=${data.retainer.tierSlug}&billing=${data.retainer.billing}`}
+              href={`/book?tier=${data.retainer.tierSlug}&billing=${data.retainer.billing}`}
               className="btn-pill btn-header-solid text-[13.5px]"
             >
               <Calendar className="w-4 h-4" />

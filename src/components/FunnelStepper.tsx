@@ -1,5 +1,7 @@
+'use client';
+
 import React from 'react';
-import { Link } from 'react-router-dom';
+import Link from 'next/link';
 import { Check } from 'lucide-react';
 
 interface FunnelStepperProps {
@@ -25,7 +27,7 @@ export const FunnelStepper: React.FC<FunnelStepperProps> = ({ currentStep }) => 
               <React.Fragment key={item.step}>
                 <li className="flex items-center justify-center sm:justify-start min-w-0">
                   <Link
-                    to={item.to}
+                    href={item.to}
                     className={`inline-flex flex-col sm:flex-row items-center gap-1 sm:gap-2.5 rounded-[12px] sm:rounded-full px-2 sm:px-3.5 py-1.5 transition-colors w-full sm:w-auto justify-center ${
                       isActive
                         ? 'bg-[#FFF0F2] border border-[#FFE3E6] text-[#DB261E]'

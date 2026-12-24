@@ -1,5 +1,7 @@
+'use client';
+
 import React, { useState } from 'react';
-import { Link } from 'react-router-dom';
+import Link from 'next/link';
 import {
   ArrowRight,
   Calendar,
@@ -140,11 +142,11 @@ export const LowerHomeSections: React.FC<LowerHomeSectionsProps> = ({
                 </p>
 
                 <div className="mt-6 sm:mt-7 flex flex-col sm:flex-row sm:flex-wrap items-stretch sm:items-center gap-3">
-                  <Link to="/book" className="btn-pill btn-on-crimson-white w-full sm:w-auto">
+                  <Link href="/book" className="btn-pill btn-on-crimson-white w-full sm:w-auto">
                     Schedule Discovery Call
                     <ArrowRight className="w-4 h-4 shrink-0" />
                   </Link>
-                  <Link to="/retainer" className="btn-pill btn-on-crimson-ghost w-full sm:w-auto">
+                  <Link href="/retainer" className="btn-pill btn-on-crimson-ghost w-full sm:w-auto">
                     Jump to Retainer
                     <ArrowRight className="w-4 h-4 shrink-0" />
                   </Link>
@@ -154,7 +156,7 @@ export const LowerHomeSections: React.FC<LowerHomeSectionsProps> = ({
               {/* Right 2 Stacked Crisp White Session Cards */}
               <div className="lg:col-span-5 flex flex-col gap-3.5 sm:gap-4">
                 <Link
-                  to="/book?tier=growth"
+                  href="/book?tier=growth"
                   className="bg-white rounded-[16px] p-4 sm:p-5 shadow-[0_12px_28px_rgba(16,30,50,0.14)] hover:-translate-y-0.5 transition-all group border border-white"
                 >
                   <div className="flex items-start justify-between gap-3">
@@ -176,7 +178,7 @@ export const LowerHomeSections: React.FC<LowerHomeSectionsProps> = ({
                 </Link>
 
                 <Link
-                  to="/book?tier=cfo"
+                  href="/book?tier=cfo"
                   className="bg-white rounded-[16px] p-4 sm:p-5 shadow-[0_12px_28px_rgba(16,30,50,0.14)] hover:-translate-y-0.5 transition-all group border border-white"
                 >
                   <div className="flex items-start justify-between gap-3">
@@ -261,11 +263,11 @@ export const LowerHomeSections: React.FC<LowerHomeSectionsProps> = ({
               </div>
 
               <div className="mt-7 flex flex-col sm:flex-row sm:flex-wrap items-stretch sm:items-center gap-3">
-                <Link to="/book" className="btn-pill btn-section-primary w-full sm:w-auto">
+                <Link href="/book" className="btn-pill btn-section-primary w-full sm:w-auto">
                   Start with a Discovery Call
                   <ArrowRight className="w-4 h-4 shrink-0" />
                 </Link>
-                <Link to="/retainer" className="btn-pill btn-section-secondary w-full sm:w-auto">
+                <Link href="/retainer" className="btn-pill btn-section-secondary w-full sm:w-auto">
                   Activate Retainer Directly
                 </Link>
               </div>
@@ -415,14 +417,14 @@ export const LowerHomeSections: React.FC<LowerHomeSectionsProps> = ({
                 subtitle="Everything you want to know about fixed pricing, switching CPAs, tax coverage, and portal security."
               />
               <div className="mt-6">
-                <Link to="/book" className="btn-pill btn-section-primary w-full sm:w-auto">
+                <Link href="/book" className="btn-pill btn-section-primary w-full sm:w-auto">
                   Book a Quick Call
                   <ArrowRight className="w-4 h-4 shrink-0" />
                 </Link>
               </div>
               <p className="mt-4 text-[13.5px] text-[#7B858A]">
                 Prefer to see the platform first?{' '}
-                <Link to="/portal/login" className="text-[#DB261E] font-bold hover:underline">
+                <Link href="/portal/login" className="text-[#DB261E] font-bold hover:underline">
                   Try the live Demo Portal →
                 </Link>
               </p>
@@ -521,11 +523,11 @@ export const LowerHomeSections: React.FC<LowerHomeSectionsProps> = ({
               </p>
 
               <div className="mt-7 sm:mt-8 flex flex-col sm:flex-row sm:flex-wrap items-stretch sm:items-center justify-center gap-3">
-                <Link to="/book" className="btn-pill btn-on-crimson-white w-full sm:w-auto">
+                <Link href="/book" className="btn-pill btn-on-crimson-white w-full sm:w-auto">
                   Book Discovery Call
                   <ArrowRight className="w-4 h-4 shrink-0" />
                 </Link>
-                <Link to="/portal/login" className="btn-pill btn-on-crimson-ghost w-full sm:w-auto">
+                <Link href="/portal/login" className="btn-pill btn-on-crimson-ghost w-full sm:w-auto">
                   Explore Demo Portal
                 </Link>
               </div>
