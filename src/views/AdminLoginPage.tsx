@@ -6,13 +6,15 @@ import { useRouter } from 'next/navigation';
 import {
   AlertCircle,
   ArrowRight,
+  BarChart3,
   ChevronDown,
   ChevronUp,
+  Home,
   Lock,
   ShieldCheck,
   Sparkles,
 } from 'lucide-react';
-import { BrandMark } from '../components/BrandMark';
+import { BrandIcon, BrandMark } from '../components/BrandMark';
 import { LanguageToggle } from '../components/LanguageToggle';
 import { adminApiRequest, setAdminToken } from '../lib/api';
 import { useLanguage } from '../lib/i18n';
@@ -113,13 +115,27 @@ export const AdminLoginPage: React.FC = () => {
   return (
     <div className="min-h-screen bg-[#F5F5F5] flex flex-col">
       {/* Crisp White Top Bar */}
-      <header className="bg-white border-b border-[#E9EBED] min-h-[68px] py-2 flex items-center">
+      <header className="bg-white border-b border-[#E9EBED] h-[62px] sm:h-[68px] flex items-center">
         <div className="max-w-[1140px] w-full mx-auto px-3 sm:px-6 flex items-center justify-between gap-2 sm:gap-4">
           <div className="flex items-center gap-2 sm:gap-3 min-w-0">
-            <Link href="/" className="shrink-0">
+            {/* Mobile Stacked Lockup (Zero Horizontal Collision) */}
+            <Link href="/" className="flex sm:hidden items-center gap-2 min-w-0 shrink-0">
+              <BrandIcon className="w-8 h-8" />
+              <span className="flex flex-col leading-none">
+                <span className="font-heading font-extrabold text-[15.5px] tracking-tight">
+                  <span className="text-[#101E32]">CFOFirm</span>
+                  <span className="text-[#DB261E]">Lab</span>
+                </span>
+                <span className="mt-0.5 inline-flex items-center w-fit rounded bg-[#101E32] text-white text-[9px] font-extrabold uppercase tracking-wider px-1.5 py-[2px]">
+                  Firm Admin
+                </span>
+              </span>
+            </Link>
+
+            <Link href="/" className="hidden sm:inline-flex shrink-0">
               <BrandMark size="sm" showSubtitle={false} />
             </Link>
-            <span className="rounded-full bg-[#101E32] text-white text-[11px] sm:text-[11.5px] font-extrabold px-2.5 sm:px-3 py-1 tracking-wide shrink-0">
+            <span className="hidden sm:inline-flex rounded-full bg-[#101E32] text-white text-[11.5px] font-extrabold px-3 py-1 tracking-wide shrink-0">
               Firm Admin
             </span>
           </div>
@@ -128,15 +144,19 @@ export const AdminLoginPage: React.FC = () => {
             <LanguageToggle compact />
             <Link
               href="/"
-              className="btn-pill btn-header-outline text-[12px] sm:text-[13px] py-1.5 sm:py-2 px-3 sm:px-3.5"
+              aria-label={isId ? 'Beranda' : 'Website'}
+              className="inline-flex items-center justify-center gap-1.5 rounded-full border border-[#DD2B23] bg-white hover:bg-[#FFF0F2] text-[#DB261E] font-bold transition-colors w-[34px] h-[34px] sm:w-auto sm:h-auto sm:py-2 sm:px-3.5 text-[12.5px] sm:text-[13px] shrink-0"
             >
-              {isId ? 'Beranda' : 'Website'}
+              <Home className="w-4 h-4 shrink-0" />
+              <span className="hidden sm:inline">{isId ? 'Beranda' : 'Website'}</span>
             </Link>
             <Link
               href="/portal"
-              className="btn-pill bg-[#F5F5F5] border border-[#E9EBED] text-[#2E434D] hover:text-[#DB261E] text-[12px] sm:text-[13px] py-1.5 sm:py-2 px-3 sm:px-3.5"
+              aria-label={isId ? 'Portal Klien' : 'Portal'}
+              className="inline-flex items-center justify-center gap-1.5 rounded-full border border-[#E9EBED] bg-[#F5F5F5] hover:bg-[#FFF0F2] text-[#2E434D] hover:text-[#DB261E] font-bold transition-colors w-[34px] h-[34px] sm:w-auto sm:h-auto sm:py-2 sm:px-3.5 text-[12.5px] sm:text-[13px] shrink-0"
             >
-              Portal
+              <BarChart3 className="w-4 h-4 shrink-0" />
+              <span className="hidden sm:inline">Portal</span>
             </Link>
           </div>
         </div>
