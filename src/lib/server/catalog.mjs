@@ -205,11 +205,14 @@ export const COMPARISON_MATRIX = [
 ];
 
 export const DAILY_TIME_SLOTS = [
-  '09:00 AM',
-  '10:30 AM',
-  '01:00 PM',
-  '02:30 PM',
-  '04:00 PM',
+  '09:00',
+  '10:00',
+  '11:00',
+  '12:00',
+  '13:00',
+  '14:00',
+  '15:00',
+  '16:00',
 ];
 
 export const STAFF_PERSONAS = [

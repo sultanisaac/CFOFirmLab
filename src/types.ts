@@ -113,13 +113,34 @@ export interface SiteConfig {
 export interface BookingDayAvailability {
   date: string;
   availableCount: number;
+  bookedCount?: number;
   totalSlots: number;
+  isPast?: boolean;
+  isOutOfRange?: boolean;
+  isWeekend?: boolean;
+  isBlackout?: boolean;
+}
+
+export interface BookingAvailabilityResponse {
+  today: string;
+  maxDate: string;
+  month: string;
+  dailySlots: string[];
+  blackoutDates: string[];
+  timezones: string[];
+  defaultTimezone: string;
+  hourlyRateIdr: number;
+  monthDays: Record<string, BookingDayAvailability>;
+  days: BookingDayAvailability[];
 }
 
 export interface TimeSlot {
   time: string;
   available: boolean;
 }
+
+export type BookingSource = 'visitor' | 'client';
+export type BookingSessionType = 'discovery' | 'advisory';
 
 export type BookingStatus =
   | 'Scheduled'
@@ -131,10 +152,24 @@ export type BookingStatus =
 export interface DiscoveryBooking {
   id: string;
   referenceId: string;
+  groupId?: string;
+  blockIndex?: number;
+  blockCount?: number;
+  source?: BookingSource;
+  clientId?: string | null;
+  sessionType?: BookingSessionType;
+  hourlyRate?: number;
+  blockAmount?: number;
+  totalAmount?: number;
+  invoiceId?: string | null;
   tier: TierSlug;
   billing: BillingCycle;
   date: string;
   time: string;
+  startTime?: string;
+  endTime?: string;
+  slots?: string[];
+  durationHours?: number;
   timezone: string;
   fullName: string;
   email: string;

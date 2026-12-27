@@ -21,6 +21,7 @@ export const KEYS = {
   ACTIVITY: 'cfofirmlab:activity',
   SEEDED: 'cfofirmlab:seeded:v2',
   session: (token) => `cfofirmlab:session:${token}`,
+  slotLock: (date, time) => `cfofirmlab:slot_lock:${date}:${time}`,
   file: (docId) => `cfofirmlab:file:${docId}`,
   clientReports: (id) => `cfofirmlab:client:${id}:reports`,
   clientDocs: (id) => `cfofirmlab:client:${id}:docs`,
@@ -363,6 +364,69 @@ export async function getSessionRecord(token) {
 export async function deleteSessionRecord(token) {
   if (!token) return;
   await kvDel(KEYS.session(token));
+}
+
+// ---------- Conflict-Safe Atomic Slot Locks ----------
+
+export async function acquireSlotLocks(selections = [], ownerId = 'lock', ttlSeconds = 20) {
+  const acquiredKeys = [];
+  const redis = getRedisClient();
+
+  for (const sel of selections) {
+    const key = KEYS.slotLock(sel.date, sel.time);
+    let ok = false;
+
+    if (redis) {
+      const res = await redis.set(key, ownerId, { nx: true, ex: ttlSeconds });
+      ok = res === 'OK' || res === true;
+    } else if (process.env.VERCEL) {
+      const existing = memoryFallbackKv.get(key);
+      if (!existing || (existing.expiresAt && Date.now() > existing.expiresAt)) {
+        memoryFallbackKv.set(key, { value: ownerId, expiresAt: Date.now() + ttlSeconds * 1000 });
+        ok = true;
+      }
+    } else {
+      fs.mkdirSync(LOCAL_KV_DIR, { recursive: true });
+      const filePath = localKeyPath(key);
+      // Clean expired local lock if present
+      if (fs.existsSync(filePath)) {
+        try {
+          const parsed = JSON.parse(fs.readFileSync(filePath, 'utf8'));
+          if (parsed?.expiresAt && Date.now() > parsed.expiresAt) {
+            fs.unlinkSync(filePath);
+          }
+        } catch {
+          // ignore
+        }
+      }
+      try {
+        fs.writeFileSync(
+          filePath,
+          JSON.stringify({ __ttlEnvelope: true, value: ownerId, expiresAt: Date.now() + ttlSeconds * 1000 }),
+          { flag: 'wx', encoding: 'utf8' }
+        );
+        ok = true;
+      } catch {
+        ok = false;
+      }
+    }
+
+    if (!ok) {
+      for (const prevKey of acquiredKeys) {
+        await kvDel(prevKey);
+      }
+      return { acquired: false, conflict: { date: sel.date, time: sel.time } };
+    }
+    acquiredKeys.push(key);
+  }
+
+  return { acquired: true };
+}
+
+export async function releaseSlotLocks(selections = []) {
+  await Promise.all(
+    selections.map((sel) => kvDel(KEYS.slotLock(sel.date, sel.time)))
+  );
 }
 
 // ---------- Serverless File Payload Storage (Vercel Blob -> Upstash Redis <=3MB -> Local Disk) ----------

@@ -5,17 +5,16 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import {
   CalendarCheck,
+  CalendarClock,
   CreditCard,
   FileBarChart2,
   FolderLock,
   Home,
   LayoutDashboard,
-  LayoutGrid,
   LogOut,
   MessageSquare,
   PanelLeftClose,
   PanelLeftOpen,
-  X,
 } from 'lucide-react';
 import { BrandMark } from '../components/BrandMark';
 import { LanguageToggle } from '../components/LanguageToggle';
@@ -25,12 +24,14 @@ import { DocumentVaultTab } from '../components/portal/DocumentVaultTab';
 import { InvoiceReceiptModal } from '../components/portal/InvoiceReceiptModal';
 import { MessagesTab } from '../components/portal/MessagesTab';
 import { OverviewTab } from '../components/portal/OverviewTab';
+import { PortalBookingsTab } from '../components/portal/PortalBookingsTab';
 import { ReportModal } from '../components/portal/ReportModal';
 import { ReportsTab } from '../components/portal/ReportsTab';
 import { apiRequest, clearAuthToken, getAuthToken } from '../lib/api';
 import { useLanguage } from '../lib/i18n';
 import type {
   AdvisorMessage,
+  DiscoveryBooking,
   DocumentRequest,
   FinancialReport,
   InvoiceRecord,
@@ -38,19 +39,19 @@ import type {
   VaultDocument,
 } from '../types';
 
-type PortalTab = 'overview' | 'reports' | 'vault' | 'close' | 'billing' | 'messages';
+type PortalTab = 'overview' | 'reports' | 'vault' | 'close' | 'bookings' | 'billing' | 'messages';
 
 export const PortalPage: React.FC = () => {
   const router = useRouter();
   const { isId } = useLanguage();
   const [activeTab, setActiveTab] = useState<PortalTab>('overview');
   const [desktopSidebarOpen, setDesktopSidebarOpen] = useState(true);
-  const [mobileMoreOpen, setMobileMoreOpen] = useState(false);
   const [loading, setLoading] = useState(true);
   const [overview, setOverview] = useState<PortalOverviewData | null>(null);
   const [reports, setReports] = useState<FinancialReport[]>([]);
   const [documents, setDocuments] = useState<VaultDocument[]>([]);
   const [requests, setRequests] = useState<DocumentRequest[]>([]);
+  const [bookings, setBookings] = useState<DiscoveryBooking[]>([]);
   const [messages, setMessages] = useState<AdvisorMessage[]>([]);
 
   const [inspectedReport, setInspectedReport] = useState<FinancialReport | null>(null);
@@ -65,7 +66,7 @@ export const PortalPage: React.FC = () => {
     }
 
     try {
-      const [ov, repRes, docRes, msgRes] = await Promise.all([
+      const [ov, repRes, docRes, msgRes, bkRes] = await Promise.all([
         apiRequest<PortalOverviewData>('/api/portal/overview', {}, true),
         apiRequest<{ reports: FinancialReport[] }>('/api/portal/reports', {}, true),
         apiRequest<{ documents: VaultDocument[]; requests: DocumentRequest[] }>(
@@ -74,12 +75,16 @@ export const PortalPage: React.FC = () => {
           true
         ),
         apiRequest<{ messages: AdvisorMessage[] }>('/api/portal/messages', {}, true),
+        apiRequest<{ bookings: DiscoveryBooking[] }>('/api/portal/bookings', {}, true).catch(() => ({
+          bookings: [],
+        })),
       ]);
       setOverview(ov);
       setReports(repRes.reports);
       setDocuments(docRes.documents);
       setRequests(docRes.requests);
       setMessages(msgRes.messages);
+      setBookings(bkRes.bookings || []);
     } catch (err) {
       const status = (err as { status?: number }).status;
       if (status === 401) {
@@ -94,15 +99,6 @@ export const PortalPage: React.FC = () => {
   useEffect(() => {
     loadPortalData();
   }, [loadPortalData]);
-
-  useEffect(() => {
-    if (!mobileMoreOpen) return;
-    const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') setMobileMoreOpen(false);
-    };
-    window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
-  }, [mobileMoreOpen]);
 
   const handleSignOut = async () => {
     try {
@@ -126,6 +122,7 @@ export const PortalPage: React.FC = () => {
   }
 
   const openRequestsCount = requests.filter((r) => r.status === 'Action Required').length;
+  const scheduledCallsCount = bookings.filter((b) => (b.status || 'Scheduled') === 'Scheduled').length;
 
   const navItems: Array<{
     id: PortalTab;
@@ -160,6 +157,13 @@ export const PortalPage: React.FC = () => {
       icon: CalendarCheck,
     },
     {
+      id: 'bookings',
+      label: isId ? 'Jadwal Sesi' : 'Advisor Calls',
+      shortLabel: isId ? 'Jadwal' : 'Bookings',
+      icon: CalendarClock,
+      badge: scheduledCallsCount,
+    },
+    {
       id: 'billing',
       label: isId ? 'Retainer & Tagihan' : 'Retainer & Billing',
       shortLabel: isId ? 'Tagihan' : 'Billing',
@@ -173,17 +177,8 @@ export const PortalPage: React.FC = () => {
     },
   ];
 
-  // Option A Mobile Bottom Nav: 4 Primary Tabs + More Slide-Up Bottom Sheet
-  const mobilePrimaryIds: PortalTab[] = ['overview', 'reports', 'vault', 'messages'];
-  const mobilePrimaryTabs = mobilePrimaryIds
-    .map((id) => navItems.find((item) => item.id === id))
-    .filter((item): item is (typeof navItems)[number] => Boolean(item));
-  const mobileMoreTabs = navItems.filter((item) => !mobilePrimaryIds.includes(item.id));
-  const isMoreTabActive = mobileMoreTabs.some((item) => item.id === activeTab);
-
   const handleSelectTab = (tab: PortalTab) => {
     setActiveTab(tab);
-    setMobileMoreOpen(false);
     if (typeof window !== 'undefined') {
       window.scrollTo({ top: 0, behavior: 'smooth' });
     }
@@ -240,8 +235,8 @@ export const PortalPage: React.FC = () => {
       {overview.client.isDemo ? (
         <p className="mt-2 leading-relaxed text-[12px] text-[#7B858A]">
           {isId
-            ? 'Ruang kerja demo live. Unggah dokumen, ekspor CSV, ubah paket, atau kirim pesan ke pod.'
-            : 'Live demo workspace. Upload files, export CSVs, switch tiers, or message your pod.'}
+            ? 'Ruang kerja demo live. Unggah dokumen, ekspor CSV, jadwalkan sesi, atau kirim pesan.'
+            : 'Live demo workspace. Upload files, export CSVs, schedule sessions, or message your pod.'}
         </p>
       ) : (
         <p className="mt-2 leading-relaxed text-[12px] text-[#7B858A]">
@@ -329,7 +324,7 @@ export const PortalPage: React.FC = () => {
           </div>
         </aside>
 
-        {/* Active Portal Module Canvas (extra bottom padding on mobile for fixed bottom nav) */}
+        {/* Active Portal Module Canvas */}
         <main className="flex-1 min-w-0">
           <div className="max-w-[1340px] w-full mx-auto px-3 sm:px-6 pt-4 pb-24 sm:pt-6 lg:py-7">
             {activeTab === 'overview' && (
@@ -369,6 +364,15 @@ export const PortalPage: React.FC = () => {
               />
             )}
 
+            {activeTab === 'bookings' && (
+              <PortalBookingsTab
+                currency={overview.currency || 'IDR'}
+                pod={overview.pod}
+                bookings={bookings}
+                onBookingCreated={loadPortalData}
+              />
+            )}
+
             {activeTab === 'billing' && (
               <BillingTab
                 currency={overview.currency || 'IDR'}
@@ -390,163 +394,54 @@ export const PortalPage: React.FC = () => {
         </main>
       </div>
 
-      {/* Mobile Slide-Up "More" Bottom Sheet */}
-      <div
-        className={`lg:hidden fixed inset-0 z-50 no-print transition-opacity duration-200 ${
-          mobileMoreOpen ? 'opacity-100 pointer-events-auto' : 'opacity-0 pointer-events-none'
-        }`}
-        aria-hidden={!mobileMoreOpen}
-      >
-        <div
-          className="absolute inset-0 bg-[#101E32]/45 backdrop-blur-[2px]"
-          onClick={() => setMobileMoreOpen(false)}
-        />
-        <div
-          role="dialog"
-          aria-modal="true"
-          aria-label={isId ? 'Menu Lainnya Portal Klien' : 'Client Portal More Menu'}
-          className={`absolute inset-x-0 bottom-0 bg-white rounded-t-[24px] border-t border-[#E9EBED] shadow-[0_-16px_42px_rgba(16,30,50,0.18)] max-h-[82vh] flex flex-col transition-transform duration-200 ease-out pb-[env(safe-area-inset-bottom)] ${
-            mobileMoreOpen ? 'translate-y-0' : 'translate-y-full'
-          }`}
-        >
-          <div className="pt-2.5 pb-1 flex justify-center shrink-0">
-            <span className="w-10 h-1 rounded-full bg-[#CBD5E1]" aria-hidden="true" />
-          </div>
-
-          <div className="px-5 py-3 border-b border-[#F1F3F5] flex items-center justify-between gap-2 shrink-0">
-            <div>
-              <div className="font-heading text-[17px] font-bold text-[#101E32]">
-                {isId ? 'Menu Portal Lainnya' : 'More Workspace Modules'}
-              </div>
-              <div className="text-[12px] text-[#7B858A]">{overview.client.companyName}</div>
-            </div>
-            <button
-              type="button"
-              onClick={() => setMobileMoreOpen(false)}
-              aria-label={isId ? 'Tutup menu' : 'Close menu'}
-              className="w-9 h-9 rounded-full border border-[#E9EBED] bg-[#F8FAFD] text-[#4B5660] hover:text-[#DB261E] inline-flex items-center justify-center cursor-pointer"
-            >
-              <X className="w-4 h-4" />
-            </button>
-          </div>
-
-          <div className="overflow-y-auto p-4 space-y-4">
-            <div className="grid grid-cols-2 gap-3">
-              {mobileMoreTabs.map((item) => {
-                const Icon = item.icon;
-                const active = activeTab === item.id;
-                return (
-                  <button
-                    key={item.id}
-                    type="button"
-                    onClick={() => handleSelectTab(item.id)}
-                    className={`rounded-[16px] border p-4 text-left transition-all cursor-pointer flex flex-col gap-2.5 ${
-                      active
-                        ? 'bg-[#FFF0F2] border-[#DB261E] text-[#DB261E] shadow-xs'
-                        : 'bg-[#F8FAFD] border-[#E9EBED] text-[#2E434D] hover:border-[#DB261E]/40'
-                    }`}
-                  >
-                    <span
-                      className={`w-10 h-10 rounded-[12px] inline-flex items-center justify-center ${
-                        active
-                          ? 'bg-[#DB261E] text-white'
-                          : 'bg-white border border-[#E9EBED] text-[#DB261E]'
-                      }`}
-                    >
-                      <Icon className="w-5 h-5" />
-                    </span>
-                    <span className="font-heading text-[14.5px] font-bold leading-snug">
-                      {item.label}
-                    </span>
-                  </button>
-                );
-              })}
-            </div>
-
-            {renderWorkspaceFooter()}
-
-            <div className="grid grid-cols-2 gap-2.5 pt-1">
-              <Link
-                href="/"
-                onClick={() => setMobileMoreOpen(false)}
-                className="btn-pill btn-header-outline text-[13px] py-2.5 justify-center"
-              >
-                <Home className="w-4 h-4 shrink-0" />
-                {isId ? 'Beranda' : 'Website'}
-              </Link>
-              <button
-                type="button"
-                onClick={handleSignOut}
-                className="btn-pill bg-[#F5F5F5] border border-[#E9EBED] text-[#2E434D] text-[13px] py-2.5 justify-center"
-              >
-                <LogOut className="w-4 h-4 shrink-0" />
-                {isId ? 'Keluar' : 'Sign Out'}
-              </button>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      {/* Fixed Native-Style Mobile Bottom Navigation Bar */}
+      {/* Fixed Horizontally Scrollable Mobile Bottom Navigation Bar (All 7 Tabs Directly Accessible) */}
       <nav
         aria-label="Client Portal Bottom Navigation"
         className="lg:hidden fixed bottom-0 inset-x-0 z-40 bg-white/95 backdrop-blur-md border-t border-[#E9EBED] shadow-[0_-6px_24px_rgba(16,30,50,0.08)] pb-[env(safe-area-inset-bottom)] no-print"
       >
-        <div className="grid grid-cols-5 h-[64px] max-w-[640px] mx-auto px-1">
-          {mobilePrimaryTabs.map((item) => {
-            const Icon = item.icon;
-            const active = activeTab === item.id && !mobileMoreOpen;
-            return (
-              <button
-                key={item.id}
-                type="button"
-                onClick={() => handleSelectTab(item.id)}
-                className={`relative flex flex-col items-center justify-center gap-1 px-1 transition-colors cursor-pointer ${
-                  active ? 'text-[#DB261E]' : 'text-[#64748B] hover:text-[#101E32]'
-                }`}
-              >
-                {active && (
-                  <span
-                    className="absolute top-0 left-1/2 -translate-x-1/2 w-8 h-[3px] rounded-b-full bg-[#DB261E]"
-                    aria-hidden="true"
-                  />
-                )}
-                <span className="relative inline-flex">
-                  <Icon className="w-[20px] h-[20px]" />
-                  {typeof item.badge === 'number' && item.badge > 0 && (
-                    <span className="absolute -top-1.5 -right-2 min-w-[16px] h-[16px] px-1 rounded-full bg-[#DB261E] text-white text-[9.5px] font-extrabold inline-flex items-center justify-center leading-none">
-                      {item.badge > 9 ? '9+' : item.badge}
-                    </span>
+        <div className="relative">
+          <div
+            className="pointer-events-none absolute inset-y-0 left-0 w-4 bg-gradient-to-r from-white to-transparent z-10"
+            aria-hidden="true"
+          />
+          <div
+            className="pointer-events-none absolute inset-y-0 right-0 w-6 bg-gradient-to-l from-white to-transparent z-10"
+            aria-hidden="true"
+          />
+          <div className="flex items-stretch overflow-x-auto no-scrollbar snap-x snap-proximity h-[64px] px-2 gap-0.5">
+            {navItems.map((item) => {
+              const Icon = item.icon;
+              const active = activeTab === item.id;
+              return (
+                <button
+                  key={item.id}
+                  type="button"
+                  onClick={() => handleSelectTab(item.id)}
+                  className={`relative snap-start shrink-0 min-w-[76px] flex flex-col items-center justify-center gap-1 px-2 transition-colors cursor-pointer ${
+                    active ? 'text-[#DB261E]' : 'text-[#64748B] hover:text-[#101E32]'
+                  }`}
+                >
+                  {active && (
+                    <span
+                      className="absolute top-0 left-1/2 -translate-x-1/2 w-8 h-[3px] rounded-b-full bg-[#DB261E]"
+                      aria-hidden="true"
+                    />
                   )}
-                </span>
-                <span className="text-[10.5px] font-bold leading-none truncate max-w-full">
-                  {item.shortLabel}
-                </span>
-              </button>
-            );
-          })}
-
-          <button
-            type="button"
-            onClick={() => setMobileMoreOpen((prev) => !prev)}
-            aria-expanded={mobileMoreOpen}
-            className={`relative flex flex-col items-center justify-center gap-1 px-1 transition-colors cursor-pointer ${
-              mobileMoreOpen || isMoreTabActive
-                ? 'text-[#DB261E]'
-                : 'text-[#64748B] hover:text-[#101E32]'
-            }`}
-          >
-            {(mobileMoreOpen || isMoreTabActive) && (
-              <span
-                className="absolute top-0 left-1/2 -translate-x-1/2 w-8 h-[3px] rounded-b-full bg-[#DB261E]"
-                aria-hidden="true"
-              />
-            )}
-            <LayoutGrid className="w-[20px] h-[20px]" />
-            <span className="text-[10.5px] font-bold leading-none">
-              {isId ? 'Lainnya' : 'More'}
-            </span>
-          </button>
+                  <span className="relative inline-flex">
+                    <Icon className="w-[20px] h-[20px]" />
+                    {typeof item.badge === 'number' && item.badge > 0 && (
+                      <span className="absolute -top-1.5 -right-2 min-w-[16px] h-[16px] px-1 rounded-full bg-[#DB261E] text-white text-[9.5px] font-extrabold inline-flex items-center justify-center leading-none">
+                        {item.badge > 9 ? '9+' : item.badge}
+                      </span>
+                    )}
+                  </span>
+                  <span className="text-[10.5px] font-bold leading-none whitespace-nowrap">
+                    {item.shortLabel}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
         </div>
       </nav>
 

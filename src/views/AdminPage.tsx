@@ -13,14 +13,12 @@ import {
   Globe,
   Home,
   LayoutDashboard,
-  LayoutGrid,
   LogOut,
   MessageSquare,
   PanelLeftClose,
   PanelLeftOpen,
   Settings,
   Users,
-  X,
 } from 'lucide-react';
 import { BrandIcon, BrandMark } from '../components/BrandMark';
 import { LanguageToggle } from '../components/LanguageToggle';
@@ -56,7 +54,6 @@ export const AdminPage: React.FC = () => {
   const { isId } = useLanguage();
   const [activeTab, setActiveTab] = useState<AdminModuleTab>('overview');
   const [desktopSidebarOpen, setDesktopSidebarOpen] = useState(true);
-  const [mobileMoreOpen, setMobileMoreOpen] = useState(false);
   const [loading, setLoading] = useState(true);
 
   const [overview, setOverview] = useState<AdminOverviewData | null>(null);
@@ -128,15 +125,6 @@ export const AdminPage: React.FC = () => {
     loadAdminData();
   }, [loadAdminData]);
 
-  useEffect(() => {
-    if (!mobileMoreOpen) return;
-    const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') setMobileMoreOpen(false);
-    };
-    window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
-  }, [mobileMoreOpen]);
-
   const handleSignOut = async () => {
     try {
       await adminApiRequest('/api/auth/admin/logout', { method: 'POST' });
@@ -177,8 +165,8 @@ export const AdminPage: React.FC = () => {
     },
     {
       id: 'bookings',
-      label: isId ? 'CRM Konsultasi' : 'Discovery CRM',
-      shortLabel: 'CRM',
+      label: isId ? 'Kalender & CRM' : 'Calendar & CRM',
+      shortLabel: isId ? 'Kalender' : 'Calendar',
       icon: Calendar,
       badge: overview.kpis.upcomingCallsCount,
     },
@@ -235,17 +223,8 @@ export const AdminPage: React.FC = () => {
     },
   ];
 
-  // Option A Mobile Bottom Nav: 4 Core Tabs + "More" Slide-Up Bottom Sheet
-  const mobilePrimaryIds: AdminModuleTab[] = ['overview', 'bookings', 'documents', 'inbox'];
-  const mobilePrimaryTabs = mobilePrimaryIds
-    .map((id) => navItems.find((item) => item.id === id))
-    .filter((item): item is (typeof navItems)[number] => Boolean(item));
-  const mobileMoreTabs = navItems.filter((item) => !mobilePrimaryIds.includes(item.id));
-  const isMoreTabActive = mobileMoreTabs.some((item) => item.id === activeTab);
-
   const handleSelectTab = (tab: AdminModuleTab) => {
     setActiveTab(tab);
-    setMobileMoreOpen(false);
     if (typeof window !== 'undefined') {
       window.scrollTo({ top: 0, behavior: 'smooth' });
     }
@@ -340,7 +319,7 @@ export const AdminPage: React.FC = () => {
               )}
             </button>
 
-            {/* Mobile Stacked Brand + Firm Admin Lockup (Prevents Horizontal Collisions on 360px+) */}
+            {/* Mobile Stacked Brand + Firm Admin Lockup */}
             <Link href="/" className="flex sm:hidden items-center gap-2 min-w-0 shrink-0">
               <BrandIcon className="w-8 h-8" />
               <span className="flex flex-col leading-none">
@@ -416,7 +395,7 @@ export const AdminPage: React.FC = () => {
           </div>
         </aside>
 
-        {/* Active Admin Module Canvas (extra bottom padding on mobile for fixed bottom nav) */}
+        {/* Active Admin Module Canvas */}
         <main className="flex-1 min-w-0">
           <div className="max-w-[1360px] w-full mx-auto px-3 sm:px-6 pt-4 pb-24 sm:pt-6 lg:py-7">
             {activeTab === 'overview' && (
@@ -511,179 +490,54 @@ export const AdminPage: React.FC = () => {
         </main>
       </div>
 
-      {/* Mobile Slide-Up "More" Bottom Sheet (Remaining 6 Modules + Staff Footer) */}
-      <div
-        className={`lg:hidden fixed inset-0 z-50 no-print transition-opacity duration-200 ${
-          mobileMoreOpen ? 'opacity-100 pointer-events-auto' : 'opacity-0 pointer-events-none'
-        }`}
-        aria-hidden={!mobileMoreOpen}
-      >
-        <div
-          className="absolute inset-0 bg-[#101E32]/45 backdrop-blur-[2px]"
-          onClick={() => setMobileMoreOpen(false)}
-        />
-        <div
-          role="dialog"
-          aria-modal="true"
-          aria-label={isId ? 'Semua Modul Firm Admin' : 'All Firm Admin Modules'}
-          className={`absolute inset-x-0 bottom-0 bg-white rounded-t-[24px] border-t border-[#E9EBED] shadow-[0_-16px_42px_rgba(16,30,50,0.18)] max-h-[84vh] flex flex-col transition-transform duration-200 ease-out pb-[env(safe-area-inset-bottom)] ${
-            mobileMoreOpen ? 'translate-y-0' : 'translate-y-full'
-          }`}
-        >
-          <div className="pt-2.5 pb-1 flex justify-center shrink-0">
-            <span className="w-10 h-1 rounded-full bg-[#CBD5E1]" aria-hidden="true" />
-          </div>
-
-          <div className="px-5 py-3 border-b border-[#F1F3F5] flex items-center justify-between gap-2 shrink-0">
-            <div>
-              <div className="font-heading text-[17px] font-bold text-[#101E32]">
-                {isId ? 'Modul Back Office Lainnya' : 'More Admin Modules'}
-              </div>
-              <div className="text-[12px] text-[#7B858A]">
-                {overview.admin.fullName} · {overview.admin.role}
-              </div>
-            </div>
-            <button
-              type="button"
-              onClick={() => setMobileMoreOpen(false)}
-              aria-label={isId ? 'Tutup menu' : 'Close menu'}
-              className="w-9 h-9 rounded-full border border-[#E9EBED] bg-[#F8FAFD] text-[#4B5660] hover:text-[#DB261E] inline-flex items-center justify-center cursor-pointer"
-            >
-              <X className="w-4 h-4" />
-            </button>
-          </div>
-
-          <div className="overflow-y-auto p-4 space-y-4">
-            <div className="grid grid-cols-2 gap-2.5">
-              {mobileMoreTabs.map((item) => {
-                const Icon = item.icon;
-                const active = activeTab === item.id;
-                return (
-                  <button
-                    key={item.id}
-                    type="button"
-                    onClick={() => handleSelectTab(item.id)}
-                    className={`relative rounded-[16px] border p-3.5 text-left transition-all cursor-pointer flex flex-col gap-2 ${
-                      active
-                        ? 'bg-[#FFF0F2] border-[#DB261E] text-[#DB261E] shadow-xs'
-                        : 'bg-[#F8FAFD] border-[#E9EBED] text-[#2E434D] hover:border-[#DB261E]/40'
-                    }`}
-                  >
-                    <div className="flex items-center justify-between gap-2">
-                      <span
-                        className={`w-9 h-9 rounded-[11px] inline-flex items-center justify-center ${
-                          active
-                            ? 'bg-[#DB261E] text-white'
-                            : 'bg-white border border-[#E9EBED] text-[#DB261E]'
-                        }`}
-                      >
-                        <Icon className="w-4 h-4" />
-                      </span>
-                      {typeof item.badge === 'number' && item.badge > 0 && (
-                        <span className="rounded-full bg-[#DB261E] text-white text-[10.5px] font-extrabold px-2 py-0.5 leading-none">
-                          {item.badge}
-                        </span>
-                      )}
-                    </div>
-                    <span className="font-heading text-[14px] font-bold leading-snug">
-                      {item.label}
-                    </span>
-                  </button>
-                );
-              })}
-            </div>
-
-            {renderStaffFooter()}
-
-            <div className="grid grid-cols-2 gap-2.5 pt-1">
-              <Link
-                href="/portal"
-                onClick={() => setMobileMoreOpen(false)}
-                className="btn-pill btn-header-outline text-[13px] py-2.5 justify-center"
-              >
-                <BarChart3 className="w-4 h-4 shrink-0" />
-                {isId ? 'Portal Klien' : 'Client Portal'}
-              </Link>
-              <button
-                type="button"
-                onClick={handleSignOut}
-                className="btn-pill bg-[#F5F5F5] border border-[#E9EBED] text-[#2E434D] text-[13px] py-2.5 justify-center"
-              >
-                <LogOut className="w-4 h-4 shrink-0" />
-                {isId ? 'Keluar' : 'Sign Out'}
-              </button>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      {/* Fixed Native-Style Mobile Bottom Navigation Bar */}
+      {/* Fixed Horizontally Scrollable Mobile Bottom Navigation Bar (All 10 Admin Modules Directly Accessible) */}
       <nav
         aria-label="Firm Admin Bottom Navigation"
         className="lg:hidden fixed bottom-0 inset-x-0 z-40 bg-white/95 backdrop-blur-md border-t border-[#E9EBED] shadow-[0_-6px_24px_rgba(16,30,50,0.08)] pb-[env(safe-area-inset-bottom)] no-print"
       >
-        <div className="grid grid-cols-5 h-[64px] max-w-[640px] mx-auto px-1">
-          {mobilePrimaryTabs.map((item) => {
-            const Icon = item.icon;
-            const active = activeTab === item.id && !mobileMoreOpen;
-            return (
-              <button
-                key={item.id}
-                type="button"
-                onClick={() => handleSelectTab(item.id)}
-                className={`relative flex flex-col items-center justify-center gap-1 px-1 transition-colors cursor-pointer ${
-                  active ? 'text-[#DB261E]' : 'text-[#64748B] hover:text-[#101E32]'
-                }`}
-              >
-                {active && (
-                  <span
-                    className="absolute top-0 left-1/2 -translate-x-1/2 w-8 h-[3px] rounded-b-full bg-[#DB261E]"
-                    aria-hidden="true"
-                  />
-                )}
-                <span className="relative inline-flex">
-                  <Icon className="w-[20px] h-[20px]" />
-                  {typeof item.badge === 'number' && item.badge > 0 && (
-                    <span className="absolute -top-1.5 -right-2 min-w-[16px] h-[16px] px-1 rounded-full bg-[#DB261E] text-white text-[9.5px] font-extrabold inline-flex items-center justify-center leading-none">
-                      {item.badge > 9 ? '9+' : item.badge}
-                    </span>
+        <div className="relative">
+          <div
+            className="pointer-events-none absolute inset-y-0 left-0 w-4 bg-gradient-to-r from-white to-transparent z-10"
+            aria-hidden="true"
+          />
+          <div
+            className="pointer-events-none absolute inset-y-0 right-0 w-6 bg-gradient-to-l from-white to-transparent z-10"
+            aria-hidden="true"
+          />
+          <div className="flex items-stretch overflow-x-auto no-scrollbar snap-x snap-proximity h-[64px] px-2 gap-0.5">
+            {navItems.map((item) => {
+              const Icon = item.icon;
+              const active = activeTab === item.id;
+              return (
+                <button
+                  key={item.id}
+                  type="button"
+                  onClick={() => handleSelectTab(item.id)}
+                  className={`relative snap-start shrink-0 min-w-[74px] flex flex-col items-center justify-center gap-1 px-2 transition-colors cursor-pointer ${
+                    active ? 'text-[#DB261E]' : 'text-[#64748B] hover:text-[#101E32]'
+                  }`}
+                >
+                  {active && (
+                    <span
+                      className="absolute top-0 left-1/2 -translate-x-1/2 w-8 h-[3px] rounded-b-full bg-[#DB261E]"
+                      aria-hidden="true"
+                    />
                   )}
-                </span>
-                <span className="text-[10.5px] font-bold leading-none truncate max-w-full">
-                  {item.shortLabel}
-                </span>
-              </button>
-            );
-          })}
-
-          <button
-            type="button"
-            onClick={() => setMobileMoreOpen((prev) => !prev)}
-            aria-expanded={mobileMoreOpen}
-            className={`relative flex flex-col items-center justify-center gap-1 px-1 transition-colors cursor-pointer ${
-              mobileMoreOpen || isMoreTabActive
-                ? 'text-[#DB261E]'
-                : 'text-[#64748B] hover:text-[#101E32]'
-            }`}
-          >
-            {(mobileMoreOpen || isMoreTabActive) && (
-              <span
-                className="absolute top-0 left-1/2 -translate-x-1/2 w-8 h-[3px] rounded-b-full bg-[#DB261E]"
-                aria-hidden="true"
-              />
-            )}
-            <span className="relative inline-flex">
-              <LayoutGrid className="w-[20px] h-[20px]" />
-              {pendingInvoicesCount > 0 && (
-                <span className="absolute -top-1.5 -right-2 min-w-[16px] h-[16px] px-1 rounded-full bg-[#DB261E] text-white text-[9.5px] font-extrabold inline-flex items-center justify-center leading-none">
-                  {pendingInvoicesCount > 9 ? '9+' : pendingInvoicesCount}
-                </span>
-              )}
-            </span>
-            <span className="text-[10.5px] font-bold leading-none">
-              {isId ? 'Lainnya' : 'More'}
-            </span>
-          </button>
+                  <span className="relative inline-flex">
+                    <Icon className="w-[20px] h-[20px]" />
+                    {typeof item.badge === 'number' && item.badge > 0 && (
+                      <span className="absolute -top-1.5 -right-2 min-w-[16px] h-[16px] px-1 rounded-full bg-[#DB261E] text-white text-[9.5px] font-extrabold inline-flex items-center justify-center leading-none">
+                        {item.badge > 9 ? '9+' : item.badge}
+                      </span>
+                    )}
+                  </span>
+                  <span className="text-[10.5px] font-bold leading-none whitespace-nowrap">
+                    {item.shortLabel}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
         </div>
       </nav>
 

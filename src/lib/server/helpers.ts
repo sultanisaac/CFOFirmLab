@@ -8,6 +8,15 @@ import {
   getTierBySlug,
 } from './catalog.mjs';
 import {
+  ADVISORY_HOURLY_RATE_IDR,
+  addMonthsIsoDate,
+  getTodayJakartaIso,
+  normalizeDailyHourlySlots,
+  normalizeSlotTo24h,
+  validateSelectionsAndConflicts,
+} from './booking-utils.mjs';
+import {
+  acquireSlotLocks,
   appendActivity,
   getAdmins,
   getBookings,
@@ -15,6 +24,7 @@ import {
   getInvoices,
   getSessionRecord,
   getSiteConfig,
+  releaseSlotLocks,
   saveBookings,
   saveClientClose,
   saveClientDocs,
@@ -28,6 +38,7 @@ import {
   setSessionRecord,
 } from './db.mjs';
 import { createSimplePdfBuffer } from './seed.mjs';
+import { createXenditHostedInvoice, resolveAppBaseUrl } from './xendit.mjs';
 
 export const ALLOWED_EXTENSIONS = new Set([
   '.pdf',
@@ -143,26 +154,270 @@ export function addMonthsIso(months: number): string {
   return d.toISOString().slice(0, 10);
 }
 
-export function formatIcsDate(dateStr: string, timeStr: string) {
+export function formatIcsDate(dateStr: string, timeStr: string, durationHours = 1) {
   const [year, month, day] = dateStr.split('-').map(Number);
-  const match = /^(\d{1,2}):(\d{2})\s*(AM|PM)$/i.exec(timeStr.trim());
+  const norm24 = normalizeSlotTo24h(timeStr);
+  const match24 = /^(\d{2}):(\d{2})$/.exec(norm24);
   let hours = 9;
   let minutes = 0;
-  if (match) {
-    hours = Number(match[1]);
-    minutes = Number(match[2]);
-    const meridiem = match[3].toUpperCase();
-    if (meridiem === 'PM' && hours !== 12) hours += 12;
-    if (meridiem === 'AM' && hours === 12) hours = 0;
+  if (match24) {
+    hours = Number(match24[1]);
+    minutes = Number(match24[2]);
   }
   const start = new Date(Date.UTC(year, month - 1, day, hours, minutes, 0));
-  const end = new Date(start.getTime() + 30 * 60 * 1000);
+  const durationMins = Math.max(30, Math.round((Number(durationHours) || 1) * 60));
+  const end = new Date(start.getTime() + durationMins * 60 * 1000);
   const pad = (n: number) => String(n).padStart(2, '0');
   const toIcs = (d: Date) =>
     `${d.getUTCFullYear()}${pad(d.getUTCMonth() + 1)}${pad(d.getUTCDate())}T${pad(
       d.getUTCHours()
     )}${pad(d.getUTCMinutes())}00Z`;
   return { start: toIcs(start), end: toIcs(end) };
+}
+
+export async function createConflictSafeBookings({
+  req,
+  selections,
+  sessionType = 'discovery',
+  tier = 'growth',
+  billing = 'monthly',
+  timezone = 'WIB',
+  fullName,
+  email,
+  companyName,
+  phone = '',
+  entityType = 'PT',
+  annualRevenue = 'Rp 15B to Rp 75B',
+  software = 'QuickBooks Online',
+  goals = [],
+  notes = '',
+  paymentChannel = 'VIRTUAL_ACCOUNT_BCA',
+  source = 'visitor',
+  clientId = null,
+}: {
+  req: Request;
+  selections: Array<{ date: string; time: string }>;
+  sessionType?: 'discovery' | 'advisory';
+  tier?: string;
+  billing?: string;
+  timezone?: string;
+  fullName: string;
+  email: string;
+  companyName: string;
+  phone?: string;
+  entityType?: string;
+  annualRevenue?: string;
+  software?: string;
+  goals?: string[];
+  notes?: string;
+  paymentChannel?: string;
+  source?: 'visitor' | 'client';
+  clientId?: string | null;
+}) {
+  const siteConfig = await getSiteConfig();
+  const dailySlots = normalizeDailyHourlySlots(siteConfig.bookingConfig?.dailySlots);
+  const blackoutDates: string[] = siteConfig.bookingConfig?.blackoutDates || [];
+  const todayIso = getTodayJakartaIso();
+  const maxIso = addMonthsIsoDate(todayIso, 12);
+
+  // Pre-validate shape & calendar rules before acquiring distributed slot locks
+  const initialBookings = await getBookings();
+  const preCheck = validateSelectionsAndConflicts({
+    selections,
+    bookings: initialBookings,
+    dailySlots,
+    blackoutDates,
+    todayIso,
+    maxIso,
+  });
+  if (!preCheck.ok) {
+    return {
+      ok: false as const,
+      status: preCheck.status || 400,
+      error: preCheck.error,
+      conflict: preCheck.conflict || null,
+    };
+  }
+
+  const lockOwner = `lk_${crypto.randomBytes(6).toString('hex')}`;
+  const validSelections = preCheck.selections || [];
+  const lockRes = await acquireSlotLocks(validSelections, lockOwner, 20);
+  if (!lockRes.acquired) {
+    return {
+      ok: false as const,
+      status: 409,
+      error: `Slot ${lockRes.conflict?.time} on ${lockRes.conflict?.date} is currently being reserved by another visitor. Please choose another hour.`,
+      conflict: lockRes.conflict || null,
+    };
+  }
+
+  try {
+    // Re-read bookings inside the lock to prevent double-booking race conditions
+    const bookings = await getBookings();
+    const lockedCheck = validateSelectionsAndConflicts({
+      selections: validSelections,
+      bookings,
+      dailySlots,
+      blackoutDates,
+      todayIso,
+      maxIso,
+    });
+    if (!lockedCheck.ok) {
+      return {
+        ok: false as const,
+        status: lockedCheck.status || 409,
+        error: lockedCheck.error,
+        conflict: lockedCheck.conflict || null,
+      };
+    }
+
+    const blocks = lockedCheck.blocks || [];
+    const totalHours = blocks.reduce((sum: number, b: { hours: number }) => sum + b.hours, 0);
+    const resolvedSessionType: 'discovery' | 'advisory' =
+      sessionType === 'advisory' ? 'advisory' : 'discovery';
+    const hourlyRate = resolvedSessionType === 'advisory' ? ADVISORY_HOURLY_RATE_IDR : 0;
+    const totalAmount = totalHours * hourlyRate;
+    const currency = (siteConfig.currency as string) || 'IDR';
+
+    const groupId = `grp_${crypto.randomBytes(5).toString('hex')}`;
+    const refBase = Math.floor(1000 + Math.random() * 9000);
+    const groupReference = `CFO-CALL-${refBase}`;
+    const tierObj = getTierBySlug(tier, siteConfig.tiers, siteConfig.quarterlyDiscountPct);
+    const nowIso = new Date().toISOString();
+
+    let createdInvoice: any = null;
+    let invoiceUrl = '';
+    let invoiceMode = 'free';
+
+    if (totalAmount > 0) {
+      const externalId = `CFO-SESS-${Date.now()}-${Math.floor(100 + Math.random() * 899)}`;
+      const baseUrl = resolveAppBaseUrl(req);
+      const description = `CFOFirmLab Advisory Session (${totalHours}h across ${blocks.length} block${
+        blocks.length > 1 ? 's' : ''
+      }) for ${companyName.trim()}`;
+
+      const xenditRes = await createXenditHostedInvoice({
+        externalId,
+        amount: totalAmount,
+        currency,
+        payerEmail: email.trim().toLowerCase(),
+        description,
+        successRedirectUrl: `${baseUrl}/book?status=success&ref=${encodeURIComponent(externalId)}`,
+        failureRedirectUrl: `${baseUrl}/book?status=failed&ref=${encodeURIComponent(externalId)}`,
+      });
+
+      invoiceMode = xenditRes.mode;
+      invoiceUrl = xenditRes.invoiceUrl;
+      createdInvoice = {
+        id: `INV-${new Date().getFullYear()}-${Math.floor(1000 + Math.random() * 8999)}`,
+        externalId,
+        xenditInvoiceId: xenditRes.xenditInvoiceId,
+        invoiceUrl: xenditRes.invoiceUrl,
+        mode: xenditRes.mode,
+        clientId: clientId || null,
+        companyName: companyName.trim(),
+        date: todayIso,
+        dueDate: todayIso,
+        paidAt: xenditRes.mode === 'sandbox-simulation' ? nowIso : undefined,
+        description,
+        tierName: 'Deep-Dive Tax & CFO Advisory Session',
+        billing: 'one-time',
+        currency,
+        amount: totalAmount,
+        status: xenditRes.mode === 'sandbox-simulation' ? 'PAID' : 'PENDING',
+        paymentChannel,
+        paymentMethod: `Xendit ${paymentChannel}`,
+        lineItems: blocks.map((blk: { date: string; startTime: string; endTime: string; hours: number }) => ({
+          label: `Advisory Session · ${blk.date} (${blk.startTime} to ${blk.endTime}, ${blk.hours}h)`,
+          amount: blk.hours * hourlyRate,
+        })),
+      };
+
+      const invoices = await getInvoices();
+      invoices.unshift(createdInvoice);
+      await saveInvoices(invoices);
+    }
+
+    // Store ONE booking record per contiguous time block so unpicked gap hours remain open
+    const createdBookings = blocks.map(
+      (
+        blk: { date: string; startTime: string; endTime: string; slots: string[]; hours: number },
+        idx: number
+      ) => {
+        const zoomId = `${Math.floor(900 + Math.random() * 99)}${Math.floor(
+          10000000 + Math.random() * 89999999
+        )}`;
+        const blockRef = blocks.length > 1 ? `${groupReference}-${idx + 1}` : groupReference;
+        return {
+          id: `bk_${crypto.randomBytes(6).toString('hex')}`,
+          referenceId: blockRef,
+          groupId,
+          blockIndex: idx + 1,
+          blockCount: blocks.length,
+          source,
+          clientId: clientId || null,
+          sessionType: resolvedSessionType,
+          hourlyRate,
+          blockAmount: blk.hours * hourlyRate,
+          totalAmount,
+          invoiceId: createdInvoice?.id || null,
+          tier: tierObj.slug,
+          billing: billing === 'quarterly' ? 'quarterly' : 'monthly',
+          date: blk.date,
+          time: blk.startTime,
+          startTime: blk.startTime,
+          endTime: blk.endTime,
+          slots: blk.slots,
+          durationHours: blk.hours,
+          timezone,
+          fullName: fullName.trim(),
+          email: email.trim().toLowerCase(),
+          companyName: companyName.trim(),
+          phone: String(phone || '').trim(),
+          entityType: entityType || 'PT',
+          annualRevenue: annualRevenue || 'Rp 15B to Rp 75B',
+          software: software || 'QuickBooks Online',
+          goals: Array.isArray(goals) ? goals : [],
+          notes: String(notes || '').trim(),
+          status: 'Scheduled',
+          advisorNotes: '',
+          advisorName: siteConfig.contact?.advisorName || 'Elena Vance, CPA',
+          zoomUrl: `https://zoom.us/j/${zoomId}`,
+          createdAt: nowIso,
+        };
+      }
+    );
+
+    const updatedBookings = [...createdBookings, ...bookings];
+    await saveBookings(updatedBookings);
+
+    const sourceTag = source === 'client' ? 'Portal Client' : 'Visitor';
+    const summaryRange = createdBookings
+      .map((b: { date: string; startTime: string; endTime: string }) => `${b.date} ${b.startTime} to ${b.endTime}`)
+      .join(', ');
+    await appendActivity(
+      'booking',
+      `${sourceTag} Booking: ${companyName.trim()} (${totalHours}h)`,
+      `${fullName.trim()} booked ${createdBookings.length} block(s): ${summaryRange} (${timezone})${
+        totalAmount > 0 ? ` · ${formatMoneyServer(totalAmount, currency)}` : ' · Free Diagnostic'
+      }.`
+    );
+
+    return {
+      ok: true as const,
+      booking: createdBookings[0],
+      bookings: createdBookings,
+      groupId,
+      referenceId: groupReference,
+      totalHours,
+      totalAmount,
+      invoice: createdInvoice,
+      invoiceUrl,
+      mode: invoiceMode,
+    };
+  } finally {
+    await releaseSlotLocks(validSelections);
+  }
 }
 
 export function escapeCsvCell(value: unknown): string {

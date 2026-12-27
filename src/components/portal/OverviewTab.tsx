@@ -1,7 +1,6 @@
 'use client';
 
 import React, { useState } from 'react';
-import Link from 'next/link';
 import {
   ArrowRight,
   BarChart3,
@@ -31,7 +30,7 @@ interface OverviewTabProps {
   data: PortalOverviewData;
   onInspectReport: (report: FinancialReport) => void;
   onFulfillRequest: (req: DocumentRequest) => void;
-  onJumpTab: (tab: 'reports' | 'vault' | 'close' | 'billing' | 'messages') => void;
+  onJumpTab: (tab: 'reports' | 'vault' | 'close' | 'bookings' | 'billing' | 'messages') => void;
 }
 
 export const OverviewTab: React.FC<OverviewTabProps> = ({
@@ -96,13 +95,14 @@ export const OverviewTab: React.FC<OverviewTabProps> = ({
             >
               Message Pod
             </button>
-            <Link
-              href={`/book?tier=${data.retainer.tierSlug}&billing=${data.retainer.billing}`}
+            <button
+              type="button"
+              onClick={() => onJumpTab('bookings')}
               className="btn-pill btn-header-solid text-[13.5px]"
             >
               <Calendar className="w-4 h-4" />
               Book Advisor Call
-            </Link>
+            </button>
           </div>
         </div>
       </div>

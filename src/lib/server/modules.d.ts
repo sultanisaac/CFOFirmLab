@@ -52,6 +52,14 @@ declare module './db.mjs' {
   export function getSessionRecord(token: string): Promise<any>;
   export function setSessionRecord(token: string, record: any): Promise<any>;
   export function deleteSessionRecord(token: string): Promise<void>;
+  export function acquireSlotLocks(
+    selections: Array<{ date: string; time: string }>,
+    ownerId: string,
+    ttlSeconds?: number
+  ): Promise<{ acquired: boolean; conflict?: { date: string; time: string } }>;
+  export function releaseSlotLocks(
+    selections: Array<{ date: string; time: string }>
+  ): Promise<void>;
   export function saveFilePayload(docId: string, storedFilename: string, buffer: Buffer, contentType?: string): Promise<any>;
   export function readFilePayload(doc: any): Promise<{ buffer: Buffer; contentType: string } | null>;
   export function deleteFilePayload(doc: any): Promise<void>;
@@ -66,5 +74,45 @@ declare module './xendit.mjs' {
   export function verifyXenditWebhookToken(headerToken: string | null): boolean;
   export function createXenditHostedInvoice(opts: any): Promise<any>;
   export function fetchXenditInvoiceStatus(xenditInvoiceId: string): Promise<any>;
+}
+
+declare module './booking-utils.mjs' {
+  export const DEFAULT_HOURLY_SLOTS: string[];
+  export const ADVISORY_HOURLY_RATE_IDR: number;
+  export function isLeapYear(year: number): boolean;
+  export function daysInMonth(year: number, month1to12: number): number;
+  export function getTodayJakartaIso(now?: Date): string;
+  export function addMonthsIsoDate(isoDate: string, monthsAhead?: number): string;
+  export function isValidIsoDate(iso: string): boolean;
+  export function getIsoWeekdayMon0(iso: string): number;
+  export function isWeekendIso(iso: string): boolean;
+  export function getNextOpenBusinessDayIso(todayIso: string, maxIso: string, blackoutDates?: string[]): string;
+  export function validateTypedDate(
+    ddRaw: string | number,
+    mmRaw: string | number,
+    yyyyRaw: string | number,
+    opts?: { todayIso?: string; maxIso?: string | null; blackoutDates?: string[]; allowWeekends?: boolean }
+  ): { valid: boolean; iso?: string; code?: string; messageId?: string; messageEn?: string };
+  export function normalizeSlotTo24h(timeStr: string): string;
+  export function normalizeDailyHourlySlots(rawSlots?: string[]): string[];
+  export function slotToMinutes(slot24h: string): number;
+  export function formatSlotEndTime(slot24h: string, durationHours?: number): string;
+  export function getBookingOccupiedSlots(booking: any): string[];
+  export function groupSlotsIntoContiguousBlocks(
+    selections: Array<{ date: string; time: string }>
+  ): Array<{
+    date: string;
+    startTime: string;
+    endTime: string;
+    slots: string[];
+    hours: number;
+    label: string;
+  }>;
+  export function getMonthGridCells(
+    year: number,
+    monthIndex0: number
+  ): Array<{ iso: string; dayNum: number; inCurrentMonth: boolean }>;
+  export function buildMonthAvailability(opts: any): Record<string, any>;
+  export function validateSelectionsAndConflicts(opts: any): any;
 }
 

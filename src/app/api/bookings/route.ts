@@ -1,8 +1,5 @@
-import crypto from 'node:crypto';
 import { NextRequest, NextResponse } from 'next/server';
-import { getTierBySlug } from '@/lib/server/catalog.mjs';
-import { appendActivity, getBookings, getSiteConfig, saveBookings } from '@/lib/server/db.mjs';
-import { handleApiError } from '@/lib/server/helpers';
+import { createConflictSafeBookings, handleApiError } from '@/lib/server/helpers';
 
 export const runtime = 'nodejs';
 
@@ -10,6 +7,8 @@ export async function POST(req: NextRequest) {
   try {
     const body = await req.json().catch(() => ({}));
     const {
+      selections,
+      sessionType = 'discovery',
       tier = 'growth',
       billing = 'monthly',
       date,
@@ -19,77 +18,76 @@ export async function POST(req: NextRequest) {
       email,
       companyName,
       phone = '',
-      entityType,
-      annualRevenue,
-      software,
+      entityType = 'PT',
+      annualRevenue = 'Rp 15B to Rp 75B',
+      software = 'QuickBooks Online',
       goals = [],
       notes = '',
+      paymentChannel = 'VIRTUAL_ACCOUNT_BCA',
     } = body;
 
-    if (!date || !time || !fullName?.trim() || !email?.trim() || !companyName?.trim()) {
+    const resolvedSelections: Array<{ date: string; time: string }> =
+      Array.isArray(selections) && selections.length > 0
+        ? selections
+        : date && time
+        ? [{ date, time }]
+        : [];
+
+    if (
+      resolvedSelections.length === 0 ||
+      !String(fullName || '').trim() ||
+      !String(email || '').trim() ||
+      !String(companyName || '').trim()
+    ) {
       return NextResponse.json(
-        { error: 'Please complete date, time slot, full name, work email, and company name.' },
+        { error: 'Please select at least one date/time slot and enter your full name, work email, and company name.' },
         { status: 400 }
       );
     }
 
-    const [bookings, siteConfig] = await Promise.all([getBookings(), getSiteConfig()]);
-    if ((siteConfig.bookingConfig?.blackoutDates || []).includes(date)) {
-      return NextResponse.json(
-        { error: `${date} is a blackout date. Please select another business day.` },
-        { status: 409 }
-      );
-    }
-
-    const conflict = bookings.find(
-      (b: { date: string; time: string; status?: string }) =>
-        b.date === date && b.time === time && b.status !== 'Archived'
-    );
-    if (conflict) {
-      return NextResponse.json(
-        { error: `The ${time} slot on ${date} was just reserved. Please pick another open time.` },
-        { status: 409 }
-      );
-    }
-
-    const refNum = Math.floor(1000 + Math.random() * 9000);
-    const zoomId = `${Math.floor(900 + Math.random() * 99)}${Math.floor(10000000 + Math.random() * 89999999)}`;
-    const tierObj = getTierBySlug(tier, siteConfig.tiers, siteConfig.quarterlyDiscountPct);
-    const booking = {
-      id: `bk_${crypto.randomBytes(6).toString('hex')}`,
-      referenceId: `CFO-CALL-${refNum}`,
-      tier: tierObj.slug,
-      billing: billing === 'quarterly' ? 'quarterly' : 'monthly',
-      date,
-      time,
+    const result = await createConflictSafeBookings({
+      req,
+      selections: resolvedSelections,
+      sessionType: sessionType === 'advisory' ? 'advisory' : 'discovery',
+      tier,
+      billing,
       timezone,
-      fullName: fullName.trim(),
-      email: email.trim().toLowerCase(),
-      companyName: companyName.trim(),
-      phone: String(phone || '').trim(),
-      entityType: entityType || 'PT',
-      annualRevenue: annualRevenue || 'Rp 15B to Rp 75B',
-      software: software || 'QuickBooks Online',
-      goals: Array.isArray(goals) ? goals : [],
-      notes: String(notes || '').trim(),
-      status: 'Scheduled',
-      advisorNotes: '',
-      advisorName: siteConfig.contact?.advisorName || 'Elena Vance, CPA',
-      zoomUrl: `https://zoom.us/j/${zoomId}`,
-      createdAt: new Date().toISOString(),
-    };
+      fullName,
+      email,
+      companyName,
+      phone,
+      entityType,
+      annualRevenue,
+      software,
+      goals,
+      notes,
+      paymentChannel,
+      source: 'visitor',
+      clientId: null,
+    });
 
-    bookings.unshift(booking);
-    await saveBookings(bookings);
-    await appendActivity(
-      'booking',
-      `Discovery Call Booked: ${booking.companyName}`,
-      `${booking.fullName} scheduled ${tierObj.name} diagnostic for ${booking.date} at ${booking.time} (${booking.timezone}).`
+    if (!result.ok) {
+      return NextResponse.json(
+        { error: result.error, conflict: result.conflict },
+        { status: result.status }
+      );
+    }
+
+    return NextResponse.json(
+      {
+        booking: result.booking,
+        bookings: result.bookings,
+        groupId: result.groupId,
+        referenceId: result.referenceId,
+        totalHours: result.totalHours,
+        totalAmount: result.totalAmount,
+        invoice: result.invoice,
+        invoiceUrl: result.invoiceUrl,
+        mode: result.mode,
+      },
+      { status: 201 }
     );
-
-    return NextResponse.json({ booking }, { status: 201 });
   } catch (err) {
     return handleApiError(err);
   }
 }
-
